@@ -3,3 +3,7 @@
 
 # Compiled MCU images.
 *.bin   binary
+
+# 3D models, kept exactly as exported.
+*.stl   binary
+*.step  binary

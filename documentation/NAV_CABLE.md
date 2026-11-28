@@ -2,11 +2,8 @@
 
 The NavBridge CM4 sits between the car's harness and the BMW navigation module:
 
-- **CN4** (2 × 9 pin header, 2.54 mm): takes the car's X1313 plug, the blue 18-pin plug that normally goes into the navigation module. A 3D printed housing around the header holds the plug in place.
+- **CN4** (2 × 9 pin header, 2.54 mm): takes the car's X1313 plug, the blue 18-pin plug that normally goes into the navigation module. A 3D printed housing around the header holds the plug in place (STL files in [3D/](../3D/README.md)).
 - **CN3** (Molex Micro-Fit 3.0, 12 pins): a DIY cable goes from here to the navigation module's X1313 socket.
-
-> [!NOTE]
-> The 3D printed housing for CN4 is not published for this board yet, see [3D/README.md](../3D/README.md).
 
 ## Make the cable
 

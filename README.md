@@ -36,7 +36,7 @@ Raspberry Pi **CM4** or **CM5**, with **eMMC** (the board has no SD card slot) a
 | [hardware/](hardware/README.md) | KiCad 10 project (revision 0.3), board details, revision history |
 | [firmware/](firmware/README.md) | STM32C071 firmware: I-Bus, Pi power, video source, CSYNC, USB bootloader |
 | [scripts/](scripts/README.md) | Raspberry Pi setup script and MCU flash script |
-| [3D/](3D/README.md) | Printed case and connector housing (not added yet) |
+| [3D/](3D/README.md) | Printed case (STL and STEP) and connector housing (STL) |
 | [images/](images/) | Pictures and renders |
 
 ## Project Status
@@ -48,7 +48,7 @@ Revision 0.3 adds the USB-C host port and fixes the issues found on the revision
 - [ ] Revision 0.3 prototypes
 - [ ] STM32 firmware: first version, being tested on the prototype
 - [ ] Raspberry Pi setup script: first version
-- [ ] 3D printed case and connector
+- [x] 3D printed case and connector housing: STL and STEP files
 - [ ] Testing on more BMW models
 
 ## Contributing
