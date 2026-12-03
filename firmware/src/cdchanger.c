@@ -137,7 +137,8 @@ void cdchanger_frame(const uint8_t *f, uint32_t len, uint32_t now_ms)
         stop_emulating();
         return;
     }
-    if (f[2] != CDC_ADDR || ibus_data_len(len) < 1u || real_changer) {
+    /* Only the radio's requests: other modules neither start nor drive the emulator. */
+    if (f[0] != RADIO_ADDR || f[2] != CDC_ADDR || ibus_data_len(len) < 1u || real_changer) {
         return;
     }
     const uint8_t msg = f[3];
@@ -152,6 +153,11 @@ void cdchanger_frame(const uint8_t *f, uint32_t len, uint32_t now_ms)
     } else if (msg == MSG_CDC_REQUEST && active && ibus_data_len(len) >= 3u) {
         request(f[4], f[5]);
     }
+}
+
+int cdchanger_playing(void)
+{
+    return active && playback == PLAYING;
 }
 
 void cdchanger_poll(uint32_t now_ms)

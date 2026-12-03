@@ -65,6 +65,7 @@ static const uint8_t config_desc[CONFIG_LEN] = {
 static uint8_t connected;
 static volatile uint8_t configured;
 static volatile uint8_t dtr;
+static volatile uint32_t session;
 static uint8_t line_coding[7] = { 0x80, 0x25, 0x00, 0x00, 0, 0, 8 };  /* 9600 8N1 */
 
 static uint8_t ep0_state;
@@ -385,6 +386,10 @@ static void handle_setup(void)
             const uint8_t open = (uint8_t)(value & 1u);
             if (open != dtr) {
                 tx_tail = tx_head;  /* nothing stale for the next reader */
+                if (open) {
+                    rx_tail = rx_head;
+                    session++;
+                }
             }
             dtr = open;
             ep0_status_in();
@@ -530,6 +535,11 @@ int usb_cdc_ready(void)
     return configured && dtr;
 }
 
+uint32_t usb_cdc_session(void)
+{
+    return session;
+}
+
 int usb_cdc_write(const void *data, uint32_t len)
 {
     const uint8_t *p = data;
@@ -555,13 +565,19 @@ int usb_cdc_tx_empty(void)
     return !configured || (tx_head == tx_tail && !in_busy);
 }
 
-uint32_t usb_cdc_read(uint8_t *buf, uint32_t max)
+uint32_t usb_cdc_read(uint8_t *buf, uint32_t max, uint32_t expected_session)
 {
     uint32_t n = 0;
-    while (n < max && rx_tail != rx_head) {
-        buf[n++] = rx_ring[rx_tail & (RX_RING - 1u)];
-        rx_tail = rx_tail + 1u;
+    if (!connected || rx_tail == rx_head) return 0;
+    /* A new DTR session discards unread bytes. It must not move the tail mid-copy. */
+    NVIC_DisableIRQ(USB_DRD_FS_IRQn);
+    if (session == expected_session) {
+        while (n < max && rx_tail != rx_head) {
+            buf[n++] = rx_ring[rx_tail & (RX_RING - 1u)];
+            rx_tail = rx_tail + 1u;
+        }
     }
+    NVIC_EnableIRQ(USB_DRD_FS_IRQn);
     return n;
 }
 

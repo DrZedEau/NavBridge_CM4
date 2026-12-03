@@ -4,13 +4,13 @@ Firmware for the **STM32C071KBT6** (U9) on the NavBridge CM4 board. Bare-metal C
 
 ## What it does
 
-- **I-Bus bridge.** Every valid frame heard on the car I-Bus (LIN1, U8) is sent unchanged on the navigation module's I-Bus (LIN2, U10), and the other way round. While the Pi's picture is shown, the app's buttons are kept from the navigation module, see [Buttons](#buttons).
-- **I-Bus to the Raspberry Pi.** Every frame from either side is sent to the Pi over USB, one text line per frame, in the format of the CM5 NavBridge firmware. An `RGB RPI` / `RGB NAV` line tells the app which picture is shown, so it only acts on the buttons while it is the Pi's.
+- **I-Bus bridge.** The MCU forwards valid frames between the car (LIN1, U8) and the navigation module (LIN2, U10). It routes the app's buttons and CDC menu traffic according to which screen is active. See [Buttons](#buttons) and [CD changer menu](#cd-changer-menu).
+- **USB link with the Pi.** The MCU tells the app, by name, what happens in the car: ignition, speed, temperatures, on-board computer, reverse, lights, PDC distances, and the app buttons while the Pi's picture is shown. The app sends commands. See [PROTOCOL.md](PROTOCOL.md).
 - **Raspberry Pi power.** The 5 V buck is off at power-on. The ignition message turns it on, and it turns off once the Compute Module's 3.3 V rail has gone away.
 - **Video source.** The RGB switch starts on the factory navigation picture. The telephone button toggles between the navigation module and the Pi; AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back. MENU is left to the app. The app can also switch it over USB (`RGB RPI`, `RGB NAV`).
 - **CSYNC.** Composite sync for the ADV7125, generated from the DPI `HSYNC` and `VSYNC` by TIM1 (progressive scan).
 - **USB update.** A small bootloader of its own lets the Pi update the firmware over USB, see [Bootloader and updates](#bootloader-and-updates).
-- **CD changer emulator.** While the ignition is on, the MCU answers the radio as a CD changer, so that the radio's CD mode plays the Pi's audio. Not when the car has a real CD changer, see [CD changer emulator](#cd-changer-emulator).
+- **CD changer emulator.** The radio's CD mode plays the Pi's audio and opens a six-entry menu on the factory navigation screen. Select NavBridge, then AA - CarPlay, with the knob to switch the analog video input to the Pi. See [CD changer menu](#cd-changer-menu).
 - **Car clock and PDC, for the app.** `TIME ...` sets the car's clock to the Pi's time at the next minute, and after `PDC ON` the MCU asks the park distance control for its distances while the car is in reverse, see [Car clock and PDC](#car-clock-and-pdc).
 - **STAT LED** (D6) on whenever the MCU is powered.
 
@@ -63,8 +63,8 @@ While the Pi's picture is shown, the app buttons below are not passed on to the 
 
 - The frames are matched on their source, message and button code, whatever their destination, as the NavBridge app reads them ([src/ibus_msg.h](src/ibus_msg.h), `ibus_app_button`).
 - **A button's hold and release frames go where its press went**, so the navigation module never sees a press without its release.
-- **Every other frame is always passed on**: the buttons that switch the picture (telephone, AM, FM, MODE, radio BM, INFO, TONE, SELECT), other buttons such as eject, and everything that is not a button (ignition, lights, the radio's screen texts, the telephone's data).
-- This matches the `RGB` lines the app gets (see [USB](#usb)): with `RGB RPI` the app buttons are the app's and the navigation module does not get them; with `RGB NAV` they are the navigation module's and the app ignores them.
+- Other buttons, ignition, lights and telephone data pass through. While the CDC menu is visible, the MCU handles the radio index writes and menu selections described below.
+- The app gets a button, as `EVT BTN`, exactly when the navigation module does not: while the Pi's picture is shown, its hold and release included (see [USB](#usb)).
 
 `btnkept` in `STATUS` counts the app button frames kept from the navigation module.
 
@@ -78,7 +78,7 @@ The Pi's line output (U1) goes to the radio's CD changer input, and the radio on
 | Request: `68 05 18 38 cc aa` | Status: `18 0A 68 39 ss aa 00 01 00 01 01` |
 
 - Always disc 1, track 1. The status follows the radio's requests: `cc` = 03 play, 02 pause, 01 stop, 04 seek (`aa` 00 back, 01 forward), 06 disc, 0A track (both answered as playing), anything else answered with the current status. Playing is `ss aa` = `02 09`, which makes the radio play the input.
-- The radio's requests reach the Pi like any other frame (`IBUS1 RX ... 680518380A00` for a track change, for example), so the app can turn them into media controls.
+- The radio's requests reach the Pi as `EVT CHANGER_CMD cmd=play`, `pause`, `stop`, `next`, `previous`, `seek_back` or `seek_forward`, so the app can turn them into media controls.
 - The MCU's frames go to the radio on the car side, and to the navigation module as well, as a real changer's frames would be forwarded to it. They are not reported to the Pi.
 
 **When it runs:**
@@ -89,6 +89,48 @@ The Pi's line output (U1) goes to the radio's CD changer input, and the radio on
 - If the MCU restarts while the ignition is already on, the emulator waits for the next ignition message.
 
 `changer` in `STATUS` shows its state: `off` (ignition off), `wait` (ignition on, waiting for a real changer to show up), `on` (answering the radio), `real` (a real changer was heard).
+
+### CD changer menu
+
+Select CD changer with **MODE**. The STM32 shows **NavBridge** in the factory screen’s track-title field. Turn the board monitor knob to highlight a row and press it to select. Each submenu opens directly on its choices or readings. On every submenu, **Back** sits at the bottom left with a blank space above it. Press it to return one level. The menu can be browsed while the Pi boots.
+
+| Entry | On the factory display |
+|---|---|
+| NavBridge | **AA - CarPlay** switches the analog RGB input to the running Pi for Android Auto or CarPlay; with the CM rail off, it keeps the factory menu on screen. **Pair phone** asks the app to make the Pi visible for pairing; while pairing, the row shows the seconds left, and a second press stops it. **Paired phones** lists up to four phones; pressing one asks the app to disconnect it. **Wireless** opens **Enable**, which toggles the Pi's wireless on and off, and **Password**, shown as `****` until pressed; a second press, or leaving the page, hides it again. The telephone button still toggles pictures. |
+| Settings | Press a row to cycle its value. Reverse cycles through None, PDC and Camera. Display cycles between 16:9 and 4:3. Auto RGB toggles automatic switching to the Pi at startup. Body cycles through E38, E39, E46, E83, E86 and Default. Each list wraps to its first choice. |
+| Audio | Press Speakers or Mic to cycle from 0% to 100% in 10-point steps. Press Calls to cycle from 0 dB to +10 dB in 1 dB steps. Each row wraps to zero after its maximum. |
+| Video | Press DPI to cycle between 140 and 160. Press Codec to cycle between H264 and H265. |
+| GNSS | Fix, satellites, latitude and longitude |
+| System | Pi model, CPU usage, temperature and memory |
+
+AA - CarPlay selects the Pi's current video output directly. The top-right CD1 field shows the app status on every CDC menu page. **Ready** means the app connected with `MENU ON`, **Wait** means the Pi is powered and waiting for the app to connect, and **Off** means the Pi is powered off. Opening a particular projection screen, applying settings and supplying live readings require support in NavBridge_App. Missing values appear as `--`.
+
+The menu is active during emulated changer playback on the factory radio screen. The MCU writes radio index rows to the graphics terminal (GT) on the navigation bus. The knob reaches the GT normally. Its index selection comes back on that bus and the MCU handles the release. While the menu owns the index, the radio's disc-list writes and those selections stay on their respective sides of the bridge. With `IBUS MONITOR ON`, the Pi still sees the original frames. The menu yields to factory screens, paused or stopped playback, and real-changer detection. The radio index and selection formats follow the [BlueBus board monitor implementation](https://github.com/tedsalmon/BlueBus/blob/master/firmware/application/ui/bmbt.c) and the [radio menu text captures](https://github.com/piersholt/wilhelm-docs/blob/master/rad/21.md).
+
+#### Pi integration over the existing USB port
+
+NavBridge_App owns the settings and their persistence. To supply the menu, the app sends `MENU ON` after `HELLO`; the MCU replies `OK MENU state=on` (`ERR MENU order` before `HELLO`). Closing the port, a new `HELLO` or `MENU OFF` clears the cached values and ends the subscription. The lines are in [PROTOCOL.md](PROTOCOL.md#cd-changer-menu).
+
+| Direction | Line | Behaviour |
+|---|---|---|
+| MCU → Pi | `EVT MENU_OPEN` | Selecting AA - CarPlay switched the picture. Bring the projection or its waiting screen to the foreground. |
+| MCU → Pi | `EVT MENU_GET section=<section>` | Send current values for this section. The MCU asks on entry and every two seconds while viewing the section. |
+| Pi → MCU | `MENU VALUE <key> <value>` | Update one value. Use `-` for unavailable. The MCU replies `OK MENU`, `ERR MENU range` for an unknown key or value, or `ERR MENU order` before `MENU ON`. |
+| MCU → Pi | `EVT MENU_SET key=<key> value=<choice>` | Apply an absolute choice and report the resulting value. |
+
+| Section | Keys and values |
+|---|---|
+| `SETTINGS` | `REVERSE` = `None`, `PDC`, `Camera`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. `BODY_TYPE` = `E38`, `E39`, `E46`, `E83`, `E86`, `Default`. |
+| `AUDIO` | `SPEAKERS` and `MIC` use integer percentages. From a reported `75%`, the next press sends `EVT MENU_SET key=SPEAKERS value=80%` or `EVT MENU_SET key=MIC value=80%`. `CALLS` uses integer gain in dB, for example `EVT MENU_SET key=CALLS value=+3 dB`. A reported gain below zero or above +10 dB enters the cycle at `0 dB`. The app reports the actual applied mixer level. |
+| `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265`. |
+| `GNSS` | `FIX` (e.g. `3D`), `SATS` (used/visible), `LAT` and `LON` (signed decimal degrees) |
+| `SYSTEM` | `MODEL` (e.g. `CM4`), `CPU` (percent), `TEMP` (e.g. `52 C`), `RAM` (used/total) |
+| `PHONES` | `PAIRING` = the seconds left while pairing, at most three digits, `-` otherwise. A press sends `EVT MENU_SET key=PAIRING value=On`, or `value=Off` while pairing. `PHONE1` to `PHONE4` = the paired phones' names, `-` for none. A press on a phone sends `EVT MENU_SET key=PHONE1 value=Disconnect`. The NavBridge and Paired phones pages both ask for this section. |
+| `WIRELESS` | `WIRELESS` = `Off`, `On`. `PASSWORD` = the wireless password, at most 14 characters; the menu shows it only after a press, and never sends anything for that press. |
+
+Use the key and choice spelling shown above. A value takes 1–14 printable ASCII characters. Each screen row fits 14 characters including its label, so keep readings compact. A reading expires after 6.5 seconds without an update. Edits become available after the app supplies a current value. The display shows the last confirmed value until the app reports the result.
+
+For example, opening Video sends `EVT MENU_GET section=VIDEO`. The app can answer `MENU VALUE DPI 160` and `MENU VALUE CODEC H264`. Pressing the Codec row sends `EVT MENU_SET key=CODEC value=H265`. A second quick press sends `EVT MENU_SET key=CODEC value=H264`, even if the first reply is still in flight. The app reports each applied setting with `MENU VALUE`.
 
 ### Car clock and PDC
 
@@ -101,15 +143,15 @@ Two jobs the app leaves to the MCU, which builds the frames and sends them on th
 | `3B 07 80 40 02 DD MM YY` | Date: day, month, year − 2000 |
 | `3B 06 80 40 01 HH MM` | Time, 24-hour |
 
-- It replies at once `TIME 2026-11-26 19:46 in 30 s`, then `TIME SENT 2026-11-26 19:46` when the frames are queued. A time with `:00` seconds is sent at once.
-- A new `TIME` replaces one still waiting. Years 2000 to 2099. Anything else than `YYYY-MM-DD HH:MM:SS` gets `ERROR TIME YYYY-MM-DD HH:MM:SS` and changes nothing.
+- It replies at once `OK TIME at=2026-11-26T19:46 wait=30`, then sends `EVT CLOCK result=sent at=2026-11-26T19:46` when the frames are queued (`result=busy` if the I-Bus queue was full). A time with `:00` seconds is sent at once.
+- A new `TIME` replaces one still waiting. Years 2000 to 2099. Anything else than `YYYY-MM-DD HH:MM:SS` gets `ERR TIME syntax`, a date that does not exist or a year out of range `ERR TIME range`, and changes nothing.
 
-**PDC.** The park distance control (`60`) gives its sensors' distances only when asked. `PDC ON` tells the MCU to ask it while the car is in reverse: `3F 03 60 1B`, from the diagnosis address, at once and then every 250 ms (`PDC_INTERVAL_MS` in [src/config.h](src/config.h)). The PDC's answer (`60 .. 3F A0 ...`) reaches the Pi like any other frame.
+**PDC.** The park distance control (`60`) gives its sensors' distances only when asked. `PDC ON` tells the MCU to ask it while the car is in reverse: `3F 03 60 1B`, from the diagnosis address, at once and then every 250 ms (`PDC_INTERVAL_MS` in [src/config.h](src/config.h)). The PDC's answer (`60 .. 3F A0 ...`) reaches the Pi as `EVT PDC state=asking fl=... rr=...`, its eight distances in cm.
 
 - Reverse is the cluster's sensor status, `80 .. 13 xx yy`: the high half of `yy` is 1 in reverse, with a manual or an automatic gearbox.
 - The asking stops at the end of reverse, and when the ignition leaves KL-15.
-- `PDC OFF` turns it off, and so does closing the port. The MCU starts with it off, and the app sends `PDC ON` again each time it opens the port.
-- The reply is `PDC ON` or `PDC OFF`. `pdc` in `STATUS` shows the state: `off`, `on` (not in reverse) or `asking`.
+- `PDC OFF` turns it off, and so do closing the port and a new `HELLO`. The MCU starts with it off, and the app sends `PDC ON` again after each `HELLO`.
+- The reply is `OK PDC state=off`, `on` (not in reverse) or `asking`, and `EVT PDC` follows each change.
 
 ### Power
 
@@ -120,7 +162,7 @@ Two jobs the app leaves to the MCU, which builds the frames and sends them on th
 | CM 3.3 V present (`+3V3_SENSE` high for 50 ms) | | connected | running | |
 | CM 3.3 V gone | off 2 s later | disconnected | low | navigation |
 
-- The Pi shuts itself down when it reads the ignition-off message (NavBridge App: `shutdown = true`). The MCU then sees the 3.3 V rail go away and turns the buck off.
+- The Pi shuts itself down when it gets `EVT IGN state=off` (NavBridge App: `shutdown = true`). The MCU then sees the 3.3 V rail go away and turns the buck off.
 - If the CM never brings its 3.3 V rail up within 30 s of the buck turning on, the buck is turned off again.
 - The MCU stays powered from the car (car-side ATA663231 regulator) while the CM is off. USB and CSYNC are only active while the CM 3.3 V rail is present, and the sync inputs are pulled down meanwhile, so the MCU never back-powers the USB hub, the video DAC or the CM's DPI pins.
 - A warm reset (RESET button, crash) keeps the buck as it was, so the Pi does not lose power if it runs from the car. The state is kept in `PWR_BKP0R`, which only a power-on reset clears. A USB update keeps it too: the firmware and the bootloader hand over by jumping, and the pin stays driven.
@@ -164,45 +206,16 @@ The MCU is a USB CDC ACM device (virtual serial port) behind the USB2514B hub: `
 
 The NavBridge App's `[ibus] device` setting has to point there instead of the ATmega32U4's port.
 
-The MCU sends one line per I-Bus frame, while the port is open (DTR set):
+The MCU and the app talk in text lines, protocol 1, described in [PROTOCOL.md](PROTOCOL.md). In short:
 
-```text
-IBUS1 RX <ms since start> <frame in hex>     frame heard on the car I-Bus (LIN1)
-IBUS2 RX <ms since start> <frame in hex>     frame heard on the navigation I-Bus (LIN2)
-```
+- After opening the port, the app sends `HELLO 1`. The MCU replies with its version and capabilities, then sends the car's state by name (`EVT IGN state=on`, `EVT SPEED kmh=52 rpm=1800`, ...), and each change after that.
+- Each command gets one reply, `OK ...` or `ERR ...`, in order: `RGB RPI`, `PDC ON`, `TIME ...`, `MENU ...`, `STATUS`, `CSYNC FILTER n`, ...
+- The app buttons come as `EVT BTN name=... phase=press|hold|release`, only while the Pi's picture is shown (see [Buttons](#buttons)). The buttons that switch the picture are the board's, and never sent.
+- The picture starts on the navigation module each time the CM starts. The app can switch it with `RGB RPI` (for example when it starts) and `RGB NAV`; `EVT RGB` follows each change, whatever caused it.
+- For a terminal: `IBUS MONITOR ON` adds every frame, as `DBG IBUS1 RX <ms> <hex>` and `DBG IBUS2 RX ...` lines, and `IBUS SEND <1|2> <hex>` queues a frame (checksum included) on the car (1) or navigation (2) I-Bus: `IBUS SEND 2 F0043B480582`.
+- `VERSION` and `DFU` keep their replies in every protocol version: `VERSION NavBridge-CM4 <git describe>`, and `DFU OK` before the hand-over to the bootloader (`0483:5741`), see [Bootloader and updates](#bootloader-and-updates).
 
-For example `IBUS1 RX 7323494 8004BF110329`. Lines that do not fit in the USB buffer are dropped whole.
-
-It also tells the app which picture the display shows, so the app acts on the buttons only while it is the Pi's:
-
-```text
-RGB RPI      Raspberry Pi picture: the buttons are for the app
-RGB NAV      factory navigation picture: the buttons are for the navigation module and radio
-```
-
-- The line is sent as soon as the port is opened (DTR set), then each time the picture changes. The `RGB` command asks for it again.
-- The picture starts on the navigation module each time the CM starts. The app can switch it with `RGB RPI` (for example when it starts) and `RGB NAV`. The reply is the `RGB` line, even when the picture was already that one.
-- The buttons that switch the picture (see [Messages the board reacts to](#messages-the-board-reacts-to)) are meant for the board, so their frame always comes while `RGB NAV` holds. A switch to the navigation picture is announced before that frame, and a switch to the Pi after it. The app can drop every button frame received under `RGB NAV` and never act on a switching press.
-- Only the buttons should be dropped. The ignition, speed, lights and other readings are valid whatever the picture; the app needs the ignition-off message to shut the Pi down.
-- If the USB buffer is full, the `RGB` line is not dropped: it goes out as soon as there is room.
-
-It accepts one command per line:
-
-| Command | Reply |
-|---|---|
-| `VERSION` | `VERSION NavBridge-CM4 <git describe>` |
-| `STATUS` | One line with the power, video and I-Bus state, see below |
-| `RGB` | `RGB RPI` or `RGB NAV`: the picture the display shows |
-| `RGB RPI` | Show the Pi's picture; reply `RGB RPI` |
-| `RGB NAV` | Show the navigation picture; reply `RGB NAV` |
-| `TIME YYYY-MM-DD HH:MM:SS` | Set the car's clock at the next minute; reply `TIME <date> <HH:MM> in <s> s`, then `TIME SENT <date> <HH:MM>`, see [Car clock and PDC](#car-clock-and-pdc) |
-| `PDC ON`, `PDC OFF` | Ask the PDC for its distances in reverse, or stop; reply `PDC ON` or `PDC OFF`. Closing the port turns it off |
-| `DFU` | `DFU OK`, then hand over to the bootloader for an update (`0483:5741`), see [Bootloader and updates](#bootloader-and-updates) |
-| `DIAG` | `DIAG resetflags=... csr2=... bkp0=... bkp1=... bkptest=ok optr=...`: reset flags, backup registers and option bytes |
-| `CSYNC FILTER n` | Set the HSYNC input filter (0..15) until the next restart, see [CSYNC](#csync) |
-| `IBUS SEND <1\|2> <hex>` | Queue a frame (checksum included) on the car (1) or navigation (2) I-Bus, for tests: `IBUS SEND 2 F0043B480582` |
-
-`STATUS` fields:
+`OK STATUS` fields:
 
 | Field | Meaning |
 |---|---|
@@ -210,6 +223,7 @@ It accepts one command per line:
 | `btnkept` | App button frames from the car kept from the navigation module while the Pi's picture was shown, see [Buttons](#buttons) |
 | `changer` | CD changer emulator: `off`, `wait`, `on` or `real`, see [CD changer emulator](#cd-changer-emulator) |
 | `pdc`, `clock` | PDC asking: `off`, `on` or `asking`; car clock: `waiting` for its minute, or `idle`, see [Car clock and PDC](#car-clock-and-pdc) |
+| `evtdrop` | Action events (buttons, changer requests, clock) dropped because the queue to the Pi was full |
 | `idle`, `sleepfail` | Seconds since the last I-Bus byte heard or sent; times the transceivers were put to sleep but the MCU stayed powered |
 | `csync`, `line`, `sync`, `broad` | CSYNC state, measured line period and pulse widths |
 | `vsync`, `filter` | VSYNC seen, HSYNC input filter setting |
@@ -277,6 +291,8 @@ make release
 ```
 
 That builds the three programs into `build/` (`.elf`, `.bin`, `.hex`, `.map`) and copies the three `.bin` files to `bin/`. `make` alone only builds; `make clean` removes `build/`.
+
+Run `make test-menu` with a native C compiler (`HOST_CC`, default `cc`) to exercise the CDC menu with simulated radio, GT and Pi traffic.
 
 ## Bootloader and updates
 
@@ -370,10 +386,14 @@ The bootloader then waits in update mode, and `mcu-flash.sh` on the Pi writes th
 | [src/ibus.c](src/ibus.c), [src/ibus_msg.h](src/ibus_msg.h) | Firmware: I-Bus receive, transmit and bridge; the messages the board reacts to |
 | [src/buttons.c](src/buttons.c) | Firmware: the picture the buttons select, and which button frames reach the navigation module (no hardware access, testable on a PC) |
 | [src/cdchanger.c](src/cdchanger.c) | Firmware: CD changer emulator (no hardware access, testable on a PC) |
+| [src/cdc_menu.c](src/cdc_menu.c) | Factory CD changer menu, GT index frames and Pi menu events |
 | [src/carclock.c](src/carclock.c) | Firmware: the car's clock from `TIME` (no hardware access, testable on a PC) |
 | [src/pdc.c](src/pdc.c) | Firmware: asks the PDC for its distances in reverse after `PDC ON` (no hardware access, testable on a PC) |
 | [src/usb_cdc.c](src/usb_cdc.c) | Firmware: USB CDC ACM device |
-| [src/host.c](src/host.c) | Firmware: lines to and from the Pi |
+| [PROTOCOL.md](PROTOCOL.md) | The USB protocol between the MCU and the app |
+| [src/host.c](src/host.c) | Firmware: the Pi's commands and their replies, `HELLO` and the session |
+| [src/events.c](src/events.c), [src/vehicle.c](src/vehicle.c) | Firmware: the events for the Pi, and what the I-Bus frames say (no hardware access, testable on a PC) |
+| [tests/](tests/) | PC tests of the menu and the events: `make test` |
 | [bootloader/main.c](bootloader/main.c) | Bootloader: start the firmware or stay for an update |
 | [bootloader/dfu.c](bootloader/dfu.c) | Bootloader: USB DFU 1.1 device |
 | [bootloader/updater.c](bootloader/updater.c), [bootloader/image.S](bootloader/image.S) | Bootloader updater: a firmware that replaces the bootloader over USB |

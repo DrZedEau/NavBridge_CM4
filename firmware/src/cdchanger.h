@@ -3,8 +3,9 @@
  * CD changer emulator. The radio's CD changer input is where the Pi's line output goes, and
  * the radio only plays that input (CD mode, chosen with MODE) when a CD changer answers on
  * the I-Bus at address 18. This answers as one: always disc 1, track 1, as the CM5
- * NavBridge firmware did. The radio's play, pause, stop and track requests (68 05 18 38 ..)
- * are reported to the Pi like any other frame, for the app.
+ * NavBridge firmware did. The radio's play, pause, stop, track and seek requests
+ * (68 05 18 38 ..) reach the app as EVT CHANGER_CMD (events.h). Only the radio's requests
+ * count: other modules' frames to address 18 are ignored.
  *
  * Active only while the ignition is on (KL-15), and never when the car has a real CD
  * changer: any frame from address 18 that is not ours (our own frames are never received)
@@ -41,5 +42,9 @@ void cdchanger_frame(const uint8_t *frame, uint32_t len, uint32_t now_ms);
 void cdchanger_poll(uint32_t now_ms);
 
 cdchanger_state_t cdchanger_state(void);
+
+/* Active, and the radio's last request was play, a disc or a track: not stopped or paused.
+ * The CD changer menu (cdc_menu.h) shows only then. */
+int cdchanger_playing(void);
 
 #endif

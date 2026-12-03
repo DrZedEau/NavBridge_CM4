@@ -2,10 +2,9 @@
  *
  * NavBridge CM4 MCU firmware (STM32C071KBT6).
  *
- * - I-Bus bridge: every valid frame heard on LIN1 (car) is sent unchanged on LIN2
- *   (navigation module), and the other way round; while the Pi's picture is shown, the
- *   app buttons (buttons.h) are kept from the navigation module.
- * - Every frame is also reported to the Raspberry Pi over USB CDC ("IBUS1 RX ...").
+ * - I-Bus bridge between LIN1 (car) and LIN2 (navigation module), with screen-specific
+ *   routing for the app buttons (buttons.h) and factory radio index (cdc_menu.h).
+ * - What the frames say goes to the Raspberry Pi over USB CDC, by name (PROTOCOL.md).
  * - Ignition on (KL-15) turns the Raspberry Pi's 5 V buck on; it turns off once the CM
  *   3.3 V rail goes away (the Pi has shut down).
  * - The telephone button toggles the display between the navigation module and the Pi;
@@ -20,9 +19,11 @@
 #include "board.h"
 #include "buttons.h"
 #include "carclock.h"
+#include "cdc_menu.h"
 #include "cdchanger.h"
 #include "config.h"
 #include "csync.h"
+#include "events.h"
 #include "hardware.h"
 #include "host.h"
 #include "ibus.h"
@@ -40,15 +41,21 @@ static void on_ibus_frame(uint32_t bus, const uint8_t *frame, uint32_t len)
         hw_set_rgb(pi_after ? RGB_RPI : RGB_NAV);
     }
 
+    cdc_menu_source(pi_after, power_cm_on());
+    const uint32_t now = board_millis();
+    const int menu_frame = cdc_menu_frame(bus, frame, len, now);
+
     /* Then forward: the other bus waits for it. While the Pi's picture is shown, the app
-     * buttons are kept from the navigation module (buttons.h). */
+     * buttons are kept from the navigation module, for the app (buttons.h). */
+    const int app_button = bus == IBUS_CAR && !menu_frame
+                           && !buttons_to_nav(frame, len, pi_before, pi_after);
 #if IBUS_FORWARD_CAR_TO_NAV
-    if (bus == IBUS_CAR && buttons_to_nav(frame, len, pi_before, pi_after)) {
+    if (bus == IBUS_CAR && !menu_frame && !app_button) {
         (void)ibus_send(IBUS_NAV, frame, len);
     }
 #endif
 #if IBUS_FORWARD_NAV_TO_CAR
-    if (bus == IBUS_NAV) {
+    if (bus == IBUS_NAV && !menu_frame) {
         (void)ibus_send(IBUS_CAR, frame, len);
     }
 #endif
@@ -56,21 +63,15 @@ static void on_ibus_frame(uint32_t bus, const uint8_t *frame, uint32_t len)
     const int ignition = ibus_ignition(frame, len);
     if (ignition >= 0) {
         power_ignition((uint8_t)ignition);
-        cdchanger_ignition((uint8_t)ignition, board_millis());
+        cdchanger_ignition((uint8_t)ignition, now);
         pdc_ignition((uint8_t)ignition);
     }
-    cdchanger_frame(frame, len, board_millis());
+    cdchanger_frame(frame, len, now);
     pdc_frame(frame, len);
 
-    /* The app acts on the buttons only while the Pi's picture is shown ("RGB RPI"). The
-     * buttons that switch the picture are meant for the board, not the app, so their frame
-     * is reported while "RGB NAV" holds: a switch to the navigation picture is announced
-     * before the frame, a switch to the Pi after it. */
-    if (hw_rgb() == RGB_NAV) {
-        host_report_rgb();
-    }
+    /* For the Pi: what the frame says (events.h), and the frame after IBUS MONITOR ON. */
+    events_frame(frame, len, app_button, cdchanger_state() == CDCHANGER_ACTIVE);
     host_report_frame(bus, frame, len);
-    host_report_rgb();
 }
 
 /* The CD changer emulator's frames: to the radio on the car side, and to the navigation
@@ -90,6 +91,20 @@ static int car_send(const uint8_t *frame, uint32_t len)
     return ibus_send(IBUS_CAR, frame, len);
 }
 
+/* Leave the navigation transmit queue available for bridged traffic. One menu frame
+ * at a time also bounds how much obsolete text can be queued when leaving CD mode. */
+static int menu_display(const uint8_t *frame, uint32_t len)
+{
+    ibus_stats_t stats;
+    ibus_get_stats(IBUS_NAV, &stats);
+    return !stats.queued && ibus_send(IBUS_NAV, frame, len);
+}
+
+static void menu_show_pi(void)
+{
+    hw_set_rgb(RGB_RPI);
+}
+
 int main(void)
 {
     /* Started by the bootloader (src/layout.h), which already checked the BOOT button. */
@@ -98,8 +113,10 @@ int main(void)
     board_clock_init();
     board_init();
     csync_init();
+    events_init();
     ibus_init(on_ibus_frame);
     cdchanger_init(cdchanger_send);
+    cdc_menu_init(menu_display, host_menu_event, menu_show_pi);
     pdc_init(car_send);
     carclock_init(car_send);
     power_init();
@@ -109,6 +126,8 @@ int main(void)
         csync_poll();
         ibus_poll();
         cdchanger_poll(board_millis());
+        cdc_menu_source(hw_rgb() == RGB_RPI, power_cm_on());
+        cdc_menu_poll(board_millis());
         pdc_poll(board_millis());
         host_poll();    /* commands from the Pi, and the car's clock when its minute comes */
         usb_cdc_poll();
