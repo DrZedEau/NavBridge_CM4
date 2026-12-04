@@ -177,7 +177,7 @@ Sections and keys keep the spelling below, upper case. The menu's behaviour is i
 | `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265` |
 | `GNSS` | `FIX` (`3D`), `SATS` (used/visible), `LAT`, `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (`CM4`), `CPU` (percent), `TEMP` (`52 C`), `RAM` (used/total) |
-| `PHONES` | `PAIRING` = seconds left while pairing (at most 3 digits), `-` otherwise; `MENU_SET` sends `On` or `Off`. `PHONE1` to `PHONE4` = paired phone names, `-` for none; `MENU_SET` sends `Disconnect` |
+| `PHONES` | `PAIRING` = seconds left while pairing (at most 3 digits), `-` otherwise; `MENU_SET` sends `On` or `Off`. `PHONE1` to `PHONE4` = paired phone names, `-` for none; `MENU_SET` sends `Disconnect` or `Forget` (unpair) |
 | `WIRELESS` | `WIRELESS` = `Off`, `On`. `PASSWORD` = the wireless password, at most 14 characters, shown on the car's screen only after a press |
 
 ## Debug lines

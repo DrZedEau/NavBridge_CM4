@@ -21,7 +21,9 @@
 #define REQUEST_MS 2000u
 #define EXPIRY_MS 6500u
 
-enum page { ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, NAVBRIDGE, PHONES, WIRELESS };
+enum page { ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, NAVBRIDGE, PHONES, WIRELESS, PHONE };
+/* Where Back goes: the root, unless listed. */
+static const enum page parent[] = { [PHONES] = NAVBRIDGE, [WIRELESS] = NAVBRIDGE, [PHONE] = PHONES };
 static const char menu_title[] = "NavBridge";
 /* The root's rows: NavBridge opens its own page, each other row the page of its number. */
 static const char *const titles[] = { menu_title, "Settings", "Audio", "Video", "GNSS", "System" };
@@ -34,7 +36,8 @@ static const uint8_t submenu_items[INDEX_ROWS] = {
 static const char *const requests[] = {
     "", "EVT MENU_GET section=SETTINGS", "EVT MENU_GET section=AUDIO",
     "EVT MENU_GET section=VIDEO", "EVT MENU_GET section=GNSS", "EVT MENU_GET section=SYSTEM",
-    "EVT MENU_GET section=PHONES", "EVT MENU_GET section=PHONES", "EVT MENU_GET section=WIRELESS"
+    "EVT MENU_GET section=PHONES", "EVT MENU_GET section=PHONES", "EVT MENU_GET section=WIRELESS",
+    "EVT MENU_GET section=PHONES"
 };
 static const char *const reverse[] = { "None", "PDC", "Camera", 0 };
 static const char *const body_type[] = { "E38", "E39", "E46", "E83", "E86", "Default", 0 };
@@ -51,7 +54,11 @@ static const char *const call_levels[] = {
 };
 
 /* What a press does. CYCLE: the next of a setting's choices; nothing for a reading. */
-enum action { CYCLE, PROJECT, PAIR, OPEN_PHONES, DISCONNECT, OPEN_WIRELESS, REVEAL };
+enum action {
+    CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL,
+    PHONE_COMMAND,  /* MENU_SET of the open phone, its label as the value */
+    PHONE_NAME      /* the open phone's name; nothing */
+};
 struct field {
     enum page page;
     const char *key;  /* 0: a row with no value from the Pi */
@@ -83,10 +90,13 @@ static const struct field fields[] = {
     { NAVBRIDGE, 0, "Paired phones", 0, OPEN_PHONES },
     { WIRELESS, "WIRELESS", "Enable", toggle, CYCLE },
     { WIRELESS, "PASSWORD", "Password", 0, REVEAL },  /* hidden until pressed */
-    { PHONES, "PHONE1", "", 0, DISCONNECT },  /* a phone's name, no label */
-    { PHONES, "PHONE2", "", 0, DISCONNECT },
-    { PHONES, "PHONE3", "", 0, DISCONNECT },
-    { PHONES, "PHONE4", "", 0, DISCONNECT }
+    { PHONES, "PHONE1", "", 0, OPEN_PHONE },  /* a phone's name, no label */
+    { PHONES, "PHONE2", "", 0, OPEN_PHONE },
+    { PHONES, "PHONE3", "", 0, OPEN_PHONE },
+    { PHONES, "PHONE4", "", 0, OPEN_PHONE },
+    { PHONE, 0, "Disconnect", 0, PHONE_COMMAND },
+    { PHONE, 0, "Forget", 0, PHONE_COMMAND },
+    { PHONE, 0, "", 0, PHONE_NAME }  /* right column */
 };
 #define FIELD_COUNT (sizeof fields / sizeof fields[0])
 
@@ -101,6 +111,7 @@ static int (*send_display)(const uint8_t *, uint32_t);
 static int (*send_event)(const char *);
 static void (*switch_to_pi)(void);
 static enum page page;
+static const struct field *phone;  /* the PHONE page's, from the PHONES list */
 static int radio_screen, changing_source, visible, pi_picture, pi_power, host;
 static int legacy_index, usb_busy, open_requested, password_shown;
 static int ready, clear_index, request_due, flush_due;
@@ -195,6 +206,7 @@ static const struct field *field_at(unsigned row)
 
 static void field_text(const struct field *field, char *out)
 {
+    if (field->action == PHONE_NAME) field = phone;
     const char *value = field->key ? values[field - fields].text : "";
     const char *label = field->label;
     if (field->action == REVEAL && value[0]) {
@@ -283,7 +295,7 @@ static void select_row(unsigned slot, uint32_t now)
         return;
     }
     if (row == ITEM_BACK) {
-        open_page(page == PHONES || page == WIRELESS ? NAVBRIDGE : ROOT);
+        open_page(parent[page]);
         return;
     }
     if (row == ITEM_FEEDBACK) return;
@@ -303,8 +315,15 @@ static void select_row(unsigned slot, uint32_t now)
     case OPEN_PHONES:
         open_page(PHONES);
         break;
-    case DISCONNECT:
-        if (host && value[0]) send_edit(field, "Disconnect", now);
+    case OPEN_PHONE:
+        if (value[0]) {
+            phone = field;
+            open_page(PHONE);
+        }
+        break;
+    case PHONE_COMMAND:  /* back to the list once sent */
+        if (host && values[phone - fields].text[0] && send_edit(phone, field->label, now))
+            open_page(PHONES);
         break;
     case OPEN_WIRELESS:
         open_page(WIRELESS);
@@ -424,7 +443,12 @@ void cdc_menu_host(int enabled)
 
 static void changed(unsigned i)
 {
-    if (!visible || page != fields[i].page) return;
+    if (!visible) return;
+    if (page == PHONE && &fields[i] == phone) {
+        redraw();  /* its name, on this page too */
+        return;
+    }
+    if (page != fields[i].page) return;
     unsigned row = 0;
     for (unsigned j = 0; j < i; j++) row += fields[j].page == page;
     for (unsigned slot = 0; slot < INDEX_ROWS; slot++) {
