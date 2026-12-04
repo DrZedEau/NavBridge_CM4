@@ -173,7 +173,7 @@ Sections and keys keep the spelling below, upper case. The menu's behaviour is i
 | Section | Keys and values |
 |---|---|
 | `SETTINGS` | `REVERSE` = `None`, `PDC`, `Camera`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. `BODY_TYPE` = `E38`, `E39`, `E46`, `E83`, `E86`, `Default` |
-| `AUDIO` | `SPEAKERS`, `MIC` = integer percent (`80%`). `CALLS` = gain in dB, 0 to +10 (`+3 dB`) |
+| `AUDIO` | `SPEAKERS`, `MIC` = integer percent, 0–100 (`80%`). `CALLS` = integer gain, 0 to +10 dB (`+3 dB`). The +/− controls send the absolute target with `EVT MENU_SET`. Reply with the actual level in `MENU VALUE` to update the bottom-right readout. |
 | `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265` |
 | `GNSS` | `FIX` (`3D`), `SATS` (used/visible), `LAT`, `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (`CM4`), `CPU` (percent), `TEMP` (`52 C`), `RAM` (used/total) |

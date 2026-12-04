@@ -7,6 +7,7 @@
 #include "cdchanger.h"
 #include "ibus.h"
 #include "ibus_msg.h"
+#include "put.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,23 +22,24 @@
 #define REQUEST_MS 2000u
 #define EXPIRY_MS 6500u
 
-enum page { ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, NAVBRIDGE, PHONES, WIRELESS, PHONE };
+enum page { ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, NAVBRIDGE, PHONES, WIRELESS, PHONE, VOLUME };
 /* Where Back goes: the root, unless listed. */
-static const enum page parent[] = { [PHONES] = NAVBRIDGE, [WIRELESS] = NAVBRIDGE, [PHONE] = PHONES };
+static const enum page parent[] = { [PHONES] = NAVBRIDGE, [WIRELESS] = NAVBRIDGE, [PHONE] = PHONES, [VOLUME] = AUDIO };
 static const char menu_title[] = "NavBridge";
 /* The root's rows: NavBridge opens its own page, each other row the page of its number. */
 static const char *const titles[] = { menu_title, "Settings", "Audio", "Video", "GNSS", "System" };
-enum { ITEM_BACK = INDEX_ROWS, ITEM_EMPTY, ITEM_FEEDBACK };
+enum { ITEM_BACK = INDEX_ROWS, ITEM_EMPTY, ITEM_FEEDBACK, ITEM_LEVEL };
+#define LEVEL_SLOT 7u
 /* The radio's TMC index runs down the left column, then down the right. */
 static const uint8_t submenu_items[INDEX_ROWS] = {
     0, 1, ITEM_EMPTY, ITEM_BACK,
-    2, 3, ITEM_FEEDBACK, ITEM_EMPTY
+    2, 3, ITEM_FEEDBACK, [LEVEL_SLOT] = ITEM_LEVEL
 };
 static const char *const requests[] = {
     "", "EVT MENU_GET section=SETTINGS", "EVT MENU_GET section=AUDIO",
     "EVT MENU_GET section=VIDEO", "EVT MENU_GET section=GNSS", "EVT MENU_GET section=SYSTEM",
     "EVT MENU_GET section=PHONES", "EVT MENU_GET section=PHONES", "EVT MENU_GET section=WIRELESS",
-    "EVT MENU_GET section=PHONES"
+    "EVT MENU_GET section=PHONES", [VOLUME] = "EVT MENU_GET section=AUDIO"
 };
 static const char *const reverse[] = { "None", "PDC", "Camera", 0 };
 static const char *const body_type[] = { "E38", "E39", "E46", "E83", "E86", "Default", 0 };
@@ -45,17 +47,10 @@ static const char *const format[] = { "16:9", "4:3", 0 };
 static const char *const toggle[] = { "Off", "On", 0 };
 static const char *const dpi[] = { "140", "160", 0 };
 static const char *const codec[] = { "H264", "H265", 0 };
-static const char *const percent_levels[] = {
-    "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", 0
-};
-static const char *const call_levels[] = {
-    "0 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB", "+5 dB",
-    "+6 dB", "+7 dB", "+8 dB", "+9 dB", "+10 dB", 0
-};
 
 /* What a press does. CYCLE: the next of a setting's choices; nothing for a reading. */
 enum action {
-    CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL,
+    CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL, OPEN_PERCENT, OPEN_GAIN,
     PHONE_COMMAND,  /* MENU_SET of the open phone, its label as the value */
     PHONE_NAME      /* the open phone's name; nothing */
 };
@@ -71,9 +66,9 @@ static const struct field fields[] = {
     { SETTINGS, "FORMAT", "Display", format, CYCLE },
     { SETTINGS, "AUTO_SWITCH", "Auto RGB", toggle, CYCLE },
     { SETTINGS, "BODY_TYPE", "Body", body_type, CYCLE },
-    { AUDIO, "SPEAKERS", "Speakers", percent_levels, CYCLE },
-    { AUDIO, "CALLS", "Calls", call_levels, CYCLE },
-    { AUDIO, "MIC", "Mic", percent_levels, CYCLE },
+    { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },
+    { AUDIO, "SPEAKERS", "Speakers", 0, OPEN_PERCENT },
+    { AUDIO, "MIC", "Mic", 0, OPEN_PERCENT },
     { VIDEO, "DPI", "DPI", dpi, CYCLE },
     { VIDEO, "CODEC", "Codec", codec, CYCLE },
     { GNSS, "FIX", "Fix", 0, CYCLE },
@@ -112,6 +107,8 @@ static int (*send_event)(const char *);
 static void (*switch_to_pi)(void);
 static enum page page;
 static const struct field *phone;  /* the PHONE page's, from the PHONES list */
+static const struct field *volume;  /* channel shown in the shared volume editor */
+static int requested_volume;        /* last successful adjustment, -1 if none */
 static int radio_screen, changing_source, visible, pi_picture, pi_power, host;
 static int legacy_index, usb_busy, open_requested, password_shown;
 static int ready, clear_index, request_due, flush_due;
@@ -126,6 +123,7 @@ static uint32_t last_request, busy_since;
 static unsigned content_count(void)
 {
     if (page == ROOT) return sizeof titles / sizeof titles[0];
+    if (page == VOLUME) return 2;
     unsigned n = 0;
     for (unsigned i = 0; i < FIELD_COUNT; i++) n += fields[i].page == page;
     return n;
@@ -143,7 +141,7 @@ static void redraw(void)
     for (unsigned slot = 0; slot < INDEX_ROWS; slot++) {
         unsigned item = item_at(slot);
         if (item < count || item == ITEM_BACK ||
-            (item == ITEM_FEEDBACK && usb_busy))
+            (item == ITEM_FEEDBACK && usb_busy) || (item == ITEM_LEVEL && page == VOLUME))
             occupied |= (uint8_t)(1u << slot);
     }
     dirty = occupied;
@@ -161,6 +159,7 @@ static void open_page(enum page next)
     page = next;
     ready = 0;
     usb_busy = 0;
+    requested_volume = -1;
     password_shown = 0;
     request_due = 1;
     header_pending &= ~(CLEAR_INDEX_TITLE | CLEAR_LEGACY_TITLE);
@@ -226,6 +225,14 @@ static const char *row_text(unsigned row, char *out)
     if (page == ROOT) return titles[row];
     if (row == ITEM_BACK) return "Back";
     if (row == ITEM_FEEDBACK) return "USB busy";
+    if (page == VOLUME) {
+        if (row == ITEM_LEVEL) {
+            const char *value = values[volume - fields].text;
+            return *value ? value : "--";
+        }
+        if (volume->action == OPEN_GAIN) return row == 0 ? "+1 dB" : "-1 dB";
+        return row == 0 ? "+10%" : "-10%";
+    }
     field_text(field_at(row), out);
     return out;
 }
@@ -246,21 +253,49 @@ static int send_edit(const struct field *field, const char *choice, uint32_t now
     return !busy;
 }
 
-/* A mixer may report an existing level between the menu's presets. */
+/* Parse the Pi's mixer reading. Keep nonnumeric readbacks such as "Muted" display-only. */
+static int read_volume(const struct field *field, const char *text, long *level)
+{
+    char *unit;
+    *level = strtol(text, &unit, 10);
+    if (unit == text) return 0;
+    if (field->action == OPEN_PERCENT)
+        return !strcmp(unit, "%") && *level >= 0 && *level <= 100;
+    if (*unit == ' ') unit++;
+    return !strcmp(unit, "dB");
+}
+
+static void adjust_volume(int direction, uint32_t now)
+{
+    struct field_value *value = &values[volume - fields];
+    long level;
+    if (!host || now - value->received >= EXPIRY_MS || !read_volume(volume, value->text, &level)) return;
+    if (requested_volume >= 0 && now - value->sent_at < REQUEST_MS) level = requested_volume;
+    int gain = volume->action == OPEN_GAIN;
+    int max = gain ? 10 : 100;
+    /* Bring older out-of-range call gains back to the nearest supported endpoint. */
+    int target;
+    if (level < 0) target = 0;
+    else if (level > max) target = max;
+    else {
+        target = (int)level + direction * (gain ? 1 : 10);
+        if (target < 0) target = 0;
+        if (target > max) target = max;
+    }
+    if (target == level) return;
+    char text[ROW_WIDTH + 1u];
+    char *p = text;
+    if (gain && target) *p++ = '+';
+    p = put_u32(p, (unsigned)target);
+    strcpy(p, gain ? " dB" : "%");
+    if (send_edit(volume, text, now)) {
+        requested_volume = target;
+        value->sent_at = now;
+    }
+}
+
 static const char *const *next_choice(const struct field *field, const char *value)
 {
-    if (field->page == AUDIO) {
-        char *unit;
-        long level = strtol(value, &unit, 10);
-        if (unit == value) return 0;
-        if (field->choices == percent_levels) {
-            if (strcmp(unit, "%") || level < 0 || level > 100) return 0;
-            return &percent_levels[level == 100 ? 0 : level / 10 + 1];
-        }
-        if (*unit == ' ') unit++;
-        if (strcmp(unit, "dB")) return 0;
-        return &call_levels[level < 0 || level >= 10 ? 0 : level + 1];
-    }
     const char *const *choice = field->choices;
     while (*choice && strcmp(value, *choice)) choice++;
     if (!*choice) return 0;
@@ -298,10 +333,19 @@ static void select_row(unsigned slot, uint32_t now)
         open_page(parent[page]);
         return;
     }
-    if (row == ITEM_FEEDBACK) return;
+    if (row == ITEM_FEEDBACK || row == ITEM_LEVEL) return;
+    if (page == VOLUME) {
+        adjust_volume(row == 0 ? 1 : -1, now);
+        return;
+    }
     const struct field *field = field_at(row);
     const char *value = values[field - fields].text;
     switch (field->action) {
+    case OPEN_GAIN:
+    case OPEN_PERCENT:
+        volume = field;
+        open_page(VOLUME);
+        break;
     case PROJECT:
         if (pi_power) {
             open_requested = host;
@@ -434,6 +478,7 @@ void cdc_menu_host(int enabled)
 {
     if (visible && host != enabled) header_pending |= WRITE_STATUS;
     host = enabled;
+    requested_volume = -1;
     usb_busy = 0;
     open_requested = 0;
     memset(values, 0, sizeof values);
@@ -444,6 +489,11 @@ void cdc_menu_host(int enabled)
 static void changed(unsigned i)
 {
     if (!visible) return;
+    if (page == VOLUME && &fields[i] == volume) {
+        dirty |= (uint8_t)(1u << LEVEL_SLOT);
+        flush_due = 1;
+        return;
+    }
     if (page == PHONE && &fields[i] == phone) {
         redraw();  /* its name, on this page too */
         return;
@@ -479,8 +529,11 @@ int cdc_menu_value(const char *arg, uint32_t now)
         const char *const *next = 0;
         if (*value && field->choices) {
             next = next_choice(field, value);
-            /* Older apps can supply display-only mixer text such as "Muted". */
-            if (!next && field->page != AUDIO) return 0;
+            if (!next) return 0;
+        }
+        if (page == VOLUME && field == volume) {
+            long level;
+            if (!read_volume(field, value, &level)) requested_volume = -1;
         }
         values[i].next_from_readback = next;
         if (!next) values[i].last_sent_choice = 0;
@@ -594,6 +647,7 @@ void cdc_menu_poll(uint32_t now)
         }
         for (unsigned i = 0; i < FIELD_COUNT; i++) {
             if (values[i].text[0] && now - values[i].received >= EXPIRY_MS) {
+                if (page == VOLUME && &fields[i] == volume) requested_volume = -1;
                 values[i].text[0] = '\0';
                 values[i].next_from_readback = 0;
                 values[i].last_sent_choice = 0;

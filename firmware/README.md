@@ -98,7 +98,7 @@ Select CD changer with **MODE**. The STM32 shows **NavBridge** in the factory sc
 |---|---|
 | NavBridge | **AA - CarPlay** switches the analog RGB input to the running Pi for Android Auto or CarPlay; with the CM rail off, it keeps the factory menu on screen. **Pair phone** asks the app to make the Pi visible for pairing; while pairing, the row shows the seconds left, and a second press stops it. **Paired phones** lists up to four phones; pressing one opens its page, with **Disconnect** and **Forget** on the left and its name on the right. Either asks the app to do it, then goes back to the list. **Wireless** opens **Enable**, which toggles the Pi's wireless on and off, and **Password**, shown as `****` until pressed; a second press, or leaving the page, hides it again. The telephone button still toggles pictures. |
 | Settings | Press a row to cycle its value. Reverse cycles through None, PDC and Camera. Display cycles between 16:9 and 4:3. Auto RGB toggles automatic switching to the Pi at startup. Body cycles through E38, E39, E46, E83, E86 and Default. Each list wraps to its first choice. |
-| Audio | Press Speakers or Mic to cycle from 0% to 100% in 10-point steps. Press Calls to cycle from 0 dB to +10 dB in 1 dB steps. Each row wraps to zero after its maximum. |
+| Audio | Select Calls, Speakers or Mic to open its controls. Speakers and Mic offer +10% and −10%, from 0% to 100%. Calls offers +1 dB and −1 dB, from 0 to +10 dB. The bottom-right corner shows the current level reported by the Pi. Back returns to Audio. |
 | Video | Press DPI to cycle between 140 and 160. Press Codec to cycle between H264 and H265. |
 | GNSS | Fix, satellites, latitude and longitude |
 | System | Pi model, CPU usage, temperature and memory |
@@ -121,7 +121,7 @@ NavBridge_App owns the settings and their persistence. To supply the menu, the a
 | Section | Keys and values |
 |---|---|
 | `SETTINGS` | `REVERSE` = `None`, `PDC`, `Camera`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. `BODY_TYPE` = `E38`, `E39`, `E46`, `E83`, `E86`, `Default`. |
-| `AUDIO` | `SPEAKERS` and `MIC` use integer percentages. From a reported `75%`, the next press sends `EVT MENU_SET key=SPEAKERS value=80%` or `EVT MENU_SET key=MIC value=80%`. `CALLS` uses integer gain in dB, for example `EVT MENU_SET key=CALLS value=+3 dB`. A reported gain below zero or above +10 dB enters the cycle at `0 dB`. The app reports the actual applied mixer level. |
+| `AUDIO` | `SPEAKERS` and `MIC` use integer percentages. From 75%, pressing +10% requests 85% and pressing −10% requests 65%. `CALLS` uses integer gain in dB. For example, pressing −1 dB at +4 dB sends `EVT MENU_SET key=CALLS value=+3 dB`. Adjustments stop at the endpoints. The app reports the applied mixer level with `MENU VALUE`. |
 | `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265`. |
 | `GNSS` | `FIX` (e.g. `3D`), `SATS` (used/visible), `LAT` and `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (e.g. `CM4`), `CPU` (percent), `TEMP` (e.g. `52 C`), `RAM` (used/total) |

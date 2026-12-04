@@ -162,6 +162,18 @@ static void back(void)
     click(3);
 }
 
+static void volume_menu(unsigned slot, const char *up, const char *down, const char *level)
+{
+    int before = edits;
+    enter(slot);
+    assert(!strcmp(screen[0], up) && !strcmp(screen[1], down));
+    assert(!screen[2][0] && !strcmp(screen[3], "Back"));
+    assert(!screen[4][0] && !screen[5][0] && !screen[6][0]);
+    assert(!strcmp(screen[7], level) && !strcmp(last_request, "EVT MENU_GET section=AUDIO"));
+    click(7);
+    assert(edits == before && !strcmp(screen[0], up));  /* current level is read-only */
+}
+
 int main(void)
 {
     cm_on = 1;
@@ -270,38 +282,50 @@ int main(void)
 
     enter(2);
     assert(!strcmp(last_request, "EVT MENU_GET section=AUDIO"));
-    assert(!strcmp(screen[0], "Speakers --") && !strcmp(screen[1], "Calls --") && !strcmp(screen[4], "Mic --"));
+    assert(!strcmp(screen[0], "Calls --") && !strcmp(screen[1], "Speakers --") && !strcmp(screen[4], "Mic --"));
+    volume_menu(1, "+10%", "-10%", "--");
     int before = edits;
     click(0);
     assert(edits == before);
     assert(cdc_menu_value("SPEAKERS 75%", now));
-    cycle(0, "EVT MENU_SET key=SPEAKERS value=80%");
-    cycle(0, "EVT MENU_SET key=SPEAKERS value=90%");
-    assert(cdc_menu_value("SPEAKERS 80%", now));  /* earlier confirmation mid-burst */
+    cycle(0, "EVT MENU_SET key=SPEAKERS value=85%");
+    cycle(0, "EVT MENU_SET key=SPEAKERS value=95%");
+    assert(cdc_menu_value("SPEAKERS 85%", now));  /* earlier confirmation mid-burst */
     cycle(0, "EVT MENU_SET key=SPEAKERS value=100%");
-    cycle(0, "EVT MENU_SET key=SPEAKERS value=0%");
-    assert(!strcmp(screen[0], "Speakers 80%"));
-    assert(cdc_menu_value("MIC 100%", now));
-    cycle(4, "EVT MENU_SET key=MIC value=0%");
-    for (unsigned level = 10; level <= 100; level += 10) {
-        char command[64];
-        snprintf(command, sizeof command, "EVT MENU_SET key=MIC value=%u%%", level);
-        cycle(4, command);
-    }
+    before = edits;
+    click(0);
+    assert(edits == before && !strcmp(screen[7], "85%"));
+    cycle(1, "EVT MENU_SET key=SPEAKERS value=90%");
+    assert(cdc_menu_value("SPEAKERS 90%", now));
+    click(3);
+    assert(!strcmp(screen[1], "Speakers 90%") && !screen[7][0]);
+    assert(cdc_menu_value("MIC 7%", now));
+    volume_menu(4, "+10%", "-10%", "7%");
+    cycle(1, "EVT MENU_SET key=MIC value=0%");
+    before = edits;
+    click(1);
+    assert(edits == before);
+    cycle(0, "EVT MENU_SET key=MIC value=10%");
+    assert(cdc_menu_value("MIC Muted", now));  /* display-only readback */
+    before = edits;
+    click(0);
+    assert(edits == before && !strcmp(screen[7], "Muted"));
+    click(3);
     assert(cdc_menu_value("CALLS -2 dB", now));
+    volume_menu(0, "+1 dB", "-1 dB", "-2 dB");
     cycle(1, "EVT MENU_SET key=CALLS value=0 dB");
     for (unsigned level = 1; level <= 10; level++) {
         char command[64];
         snprintf(command, sizeof command, "EVT MENU_SET key=CALLS value=+%u dB", level);
-        cycle(1, command);
+        cycle(0, command);
     }
     assert(cdc_menu_value("CALLS +10 dB", now));
     before = edits;
     usb_busy = 1;
     click(1);
-    assert(edits == before && !strcmp(screen[6], "USB busy") && !strcmp(screen[1], "Calls +10 dB"));
+    assert(edits == before && !strcmp(screen[6], "USB busy") && !strcmp(screen[7], "+10 dB"));
     usb_busy = 0;
-    cycle(1, "EVT MENU_SET key=CALLS value=0 dB");
+    cycle(1, "EVT MENU_SET key=CALLS value=+9 dB");
     assert(!screen[6][0]);
     usb_busy = 1;
     click(1);
@@ -311,15 +335,18 @@ int main(void)
     now += 2100;
     poll_menu();
     assert(!screen[6][0]);  /* gone once a value request goes out */
-    assert(cdc_menu_value("SPEAKERS Muted", now));  /* legacy display-only readback */
+    assert(cdc_menu_value("CALLS +4 dB", now));
+    cycle(1, "EVT MENU_SET key=CALLS value=+3 dB");
+    now += 7000;
     before = edits;
     click(0);
-    assert(edits == before && !strcmp(screen[0], "Speakers Muted"));
-    assert(cdc_menu_value("SPEAKERS 0%", now));
-    cycle(0, "EVT MENU_SET key=SPEAKERS value=10%");
-    now += 2100;
-    assert(cdc_menu_value("CALLS +4 dB", now));
-    cycle(1, "EVT MENU_SET key=CALLS value=+5 dB");
+    assert(edits == before && !strcmp(screen[7], "--"));
+    cdc_menu_host(0);
+    click(0);
+    assert(edits == before && !strcmp(status, "Wait "));
+    cdc_menu_host(1);
+    click(3);
+    assert(!strcmp(screen[0], "Calls --") && !screen[7][0]);
     back();
     enter(3);
     assert(!strcmp(last_request, "EVT MENU_GET section=VIDEO"));
