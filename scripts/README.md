@@ -46,7 +46,6 @@ The bootloader EEPROM setting a CM4 needs (`POWER_OFF_ON_HALT=1`, `WAKE_ON_GPIO=
 
 ### Still to add
 
-- The PCM2912A USB audio codec (output volume at boot)
 - The CSI camera on CAM1
 
 The previous board's script is `software/scripts/setup.sh` in the [CM5 NavBridge](https://github.com/DrZedEau/CM5_NavBridge) repository. Unlike that board, the NavBridge CM4 generates the composite sync with the STM32, so the `dpi_csync` PIO service (CM5 only) is not needed.

@@ -2,7 +2,7 @@
 
 A Raspberry Pi Compute Module carrier board for BMW E-Series cars with the factory navigation system (E46, E39, E85 and similar).
 
-The board plugs in between the car harness and the BMW MK3/MK4 navigation module. It brings Android Auto and Apple CarPlay to the factory display, buttons and audio, keeps the factory navigation, and needs no change to the car's wiring. It is made for [NavBridge App](https://github.com/DrZedEau/NavBridge_App), and also runs [LIVI](https://github.com/f-io/LIVI).
+The board plugs in between the car harness and the BMW MK3/MK4 navigation module or the BMW video module (if equipped). It brings Android Auto and Apple CarPlay to the factory display, buttons and audio, keeps the factory navigation, and needs no change to the car's wiring. It is made for [NavBridge App](https://github.com/DrZedEau/NavBridge_App), and also runs [LIVI](https://github.com/f-io/LIVI).
 
 <p align="center">
   <img src="images/PCB/navbridge_cm4_pcb_3d.png" width="800">
@@ -12,7 +12,7 @@ The board plugs in between the car harness and the BMW MK3/MK4 navigation module
 
 - **Video:** the Pi's picture on the factory display (analog RGB with sync on green), switched with the navigation module's picture from the factory buttons
 - **Audio:** USB audio codec, with a stereo line output to the car's AUX or CD changer input and a microphone input
-- **I-Bus:** an STM32 between the car and the navigation module turns the Pi on and off with the car, passes the factory buttons to the app and emulates a CD changer. It stays powered from the battery while the Pi is off.
+- **I-Bus:** an STM32 between the car and the navigation module turns the Pi on and off with the car, passes the factory buttons to the app and emulates a CD changer. In CD mode, a [factory-screen menu](firmware/README.md#cd-changer-menu) lets the driver select NavBridge with the rotary knob. The STM32 stays powered from the battery while the Pi is off.
 - **Expansion:** two M.2 Key E slots (PCIe + USB, and USB), a USB-C host port for low-power devices (500 mA) and a CSI camera connector
 - **CarPlay:** Apple MFi authentication coprocessor
 - **Bench use:** a USB-C port to flash the Compute Module and power the board without the car. The MCU is updated from the Pi over USB.
@@ -46,8 +46,8 @@ Revision 0.3 adds the USB-C host port and fixes the issues found on the revision
 - [x] Schematic and PCB layout (revision 0.3)
 - [x] Revision 0.2 prototypes built and tested in the car, with a CM4 and a CM5
 - [ ] Revision 0.3 prototypes
-- [ ] STM32 firmware: first version, being tested on the prototype
-- [ ] Raspberry Pi setup script: first version
+- [x] STM32 firmware: first version, being tested on the prototype
+- [x] Raspberry Pi setup script: first version
 - [x] 3D printed case and connector housing: STL and STEP files
 - [ ] Testing on more BMW models
 

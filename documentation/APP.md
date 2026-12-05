@@ -41,7 +41,7 @@ The configuration is in `/opt/navbridge/config/core.toml`. On this board, the I-
 
 ## Use it
 
-- **Wireless Android Auto:** turn it on in Settings, then pair the phone over Bluetooth with the code shown on screen. The phone then connects over the Pi's own 5 GHz Wi-Fi hotspot. While the hotspot is on, the Pi is not on your home Wi-Fi.
+- **Wireless Android Auto:** turn it on in Settings, then pair the phone over Bluetooth. The phone then connects over the Pi's own 5 GHz Wi-Fi hotspot. While the hotspot is on, the Pi is not on your home Wi-Fi.
 - **Logs:** `journalctl -u navbridge-core -u navbridge-ui -f`
 - **Restart:** `sudo systemctl restart navbridge-core navbridge-ui`
 

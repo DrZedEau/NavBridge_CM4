@@ -7,6 +7,7 @@
 #                build/navbridge-cm4-bootloader-update.bin  (a firmware that replaces the
 #                                                            bootloader, see updater.c)
 #   make release copy the three .bin files to bin/, the images kept in the repository
+#   make test    the PC tests (HOST_CC, cc by default)
 #   make clean
 # Flash layout: src/layout.h.
 
@@ -27,8 +28,11 @@ APP_SRCS := $(COMMON_SRCS) \
 	src/ibus.c \
 	src/buttons.c \
 	src/cdchanger.c \
+	src/cdc_menu.c \
 	src/pdc.c \
 	src/carclock.c \
+	src/vehicle.c \
+	src/events.c \
 	src/usb_cdc.c \
 	src/host.c
 BOOT_SRCS := $(COMMON_SRCS) \
@@ -41,6 +45,7 @@ UPD_SRCS := $(COMMON_SRCS) \
 CC      := arm-none-eabi-gcc
 OBJCOPY := arm-none-eabi-objcopy
 SIZE    := arm-none-eabi-size
+HOST_CC ?= cc
 
 MCU := -mcpu=cortex-m0plus -mthumb
 CFLAGS_COMMON := $(MCU) -std=gnu11 -g3 -Wall -Wextra -Wshadow -ffunction-sections -fdata-sections \
@@ -131,9 +136,19 @@ release: all
 	@mkdir -p $(RELEASE)
 	cp $(BOOT_ELF:.elf=.bin) $(APP_ELF:.elf=.bin) $(UPD_ELF:.elf=.bin) $(RELEASE)/
 
+test: test-menu test-events
+
+test-menu:
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/cdc_menu.c src/cdc_menu.c src/cdchanger.c -o $(BUILD)/test-menu
+	$(BUILD)/test-menu
+
+test-events:
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/events.c src/events.c src/vehicle.c -o $(BUILD)/test-events
+	$(BUILD)/test-events
+
 clean:
 	rm -rf $(BUILD)
 
 -include $(APP_OBJS:.o=.d) $(BOOT_OBJS:.o=.d) $(UPD_OBJS:.o=.d)
 
-.PHONY: all release clean
+.PHONY: all release test test-menu test-events clean
