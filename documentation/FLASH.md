@@ -21,12 +21,12 @@ cd usbboot
 make
 ```
 
-On Windows, run the installer from the [usbboot releases](https://github.com/raspberrypi/usbboot/releases). It installs the drivers and rpiboot, with a "Mass Storage Gadget" entry in the Start menu.
+On Windows, run the installer from the [usbboot releases](https://github.com/raspberrypi/usbboot/releases). It installs the drivers and rpiboot.
 
 ## 2. Put the Compute Module in USB boot mode
 
 1. Set the **nRPIBOOT** switch (SW1) to ON. It pulls the CM's `nRPIBOOT` low and connects the CM's USB port to J1.
-2. Connect J1 to the computer. The board is powered from the computer's USB port.
+2. Connect USB-C (bottom left) to the computer. The board is powered from the computer's USB port.
 
 ## 3. CM4 only: set the bootloader to turn the 3.3 V rail off at shutdown
 
@@ -53,7 +53,7 @@ Leave the other lines as they are. Then build the EEPROM image and send it to th
 sudo ../rpiboot -d .
 ```
 
-This also installs the latest stable CM4 bootloader, which usbboot ships in that folder. Give it a few seconds after rpiboot has finished, then unplug J1 and plug it back in, with SW1 still ON, for the next step. You check the result after the first boot.
+This also installs the latest stable CM4 bootloader, which usbboot ships in that folder. Give it a few seconds after rpiboot has finished, then unplug the USB-C and plug it back in, with SW1 still ON, for the next step. You check the result after the first boot.
 
 A CM5 does not need this: it already turns its 3.3 V rail off at shutdown (`POWER_OFF_ON_HALT=1` is its default).
 
@@ -65,7 +65,7 @@ Make the eMMC show up as a USB drive. On Linux, from the `usbboot` folder:
 sudo ./rpiboot -d mass-storage-gadget
 ```
 
-On Windows, start the Mass Storage Gadget from the Start menu.
+On Windows, start rpiboot-CM-CM2-CM3 from the Start menu. It will close itself once the eMMC has been mounted as a storage device.
 
 Then open [Raspberry Pi Imager](https://www.raspberrypi.com/software/):
 
@@ -96,9 +96,9 @@ Then open [Raspberry Pi Imager](https://www.raspberrypi.com/software/):
 
 ## 5. First boot
 
-1. Unplug J1 and set **nRPIBOOT** (SW1) back to OFF.
-2. Power the board from a 5 V / 3 A USB-C charger on J1. The first boot takes a while.
-3. Connect over SSH: `ssh <user>@<hostname>.local`
+1. Unplug USB-C and set **nRPIBOOT** (SW1) back to OFF.
+2. Power the board from a 5 V / 3 A USB-C charger on USB-C. The first boot takes a while.
+3. Use a terminal to connect over SSH: `ssh <user>@<hostname>.local` with `user` and `hostname` set with the Raspberry Pi Imager tool.
 
 On a CM4, check the bootloader setting:
 

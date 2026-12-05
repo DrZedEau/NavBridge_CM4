@@ -2,7 +2,7 @@
 
 A Raspberry Pi Compute Module carrier board for BMW E-Series cars with the factory navigation system (E46, E39, E85 and similar).
 
-The board plugs in between the car harness and the BMW MK3/MK4 navigation module. It brings Android Auto and Apple CarPlay to the factory display, buttons and audio, keeps the factory navigation, and needs no change to the car's wiring. It is made for [NavBridge App](https://github.com/DrZedEau/NavBridge_App), and also runs [LIVI](https://github.com/f-io/LIVI).
+The board plugs in between the car harness and the BMW MK3/MK4 navigation module or the BMW video module (if equipped). It brings Android Auto and Apple CarPlay to the factory display, buttons and audio, keeps the factory navigation, and needs no change to the car's wiring. It is made for [NavBridge App](https://github.com/DrZedEau/NavBridge_App), and also runs [LIVI](https://github.com/f-io/LIVI).
 
 <p align="center">
   <img src="images/PCB/navbridge_cm4_pcb_3d.png" width="800">
@@ -46,8 +46,8 @@ Revision 0.3 adds the USB-C host port and fixes the issues found on the revision
 - [x] Schematic and PCB layout (revision 0.3)
 - [x] Revision 0.2 prototypes built and tested in the car, with a CM4 and a CM5
 - [ ] Revision 0.3 prototypes
-- [ ] STM32 firmware: first version, being tested on the prototype
-- [ ] Raspberry Pi setup script: first version
+- [x] STM32 firmware: first version, being tested on the prototype
+- [x] Raspberry Pi setup script: first version
 - [x] 3D printed case and connector housing: STL and STEP files
 - [ ] Testing on more BMW models
 
