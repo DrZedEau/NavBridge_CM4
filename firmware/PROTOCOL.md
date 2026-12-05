@@ -102,7 +102,7 @@ A line that is too long or has a byte outside 0x20 to 0x7E gets `ERR LINE syntax
 | `PDC ON`, `PDC OFF` | `OK PDC state=off\|on\|asking` | Session setting. Asks the PDC while in reverse, see `EVT PDC` |
 | `TIME YYYY-MM-DD HH:MM:SS` | `OK TIME at=<date and time> wait=<s>` | Sets the car's clock at the next minute, then `EVT CLOCK`. A new `TIME` replaces one waiting. `syntax`, or `range` outside 2000 to 2099 |
 | `MENU ON`, `MENU OFF` | `OK MENU state=on\|off` | Session setting: the app supplies the [CD changer menu](#cd-changer-menu). `order` for `MENU ON` before `HELLO` |
-| `MENU VALUE <KEY> <value>` | `OK MENU` | The value is text, 1 to 14 characters, `-` for unavailable. `range` for an unknown key, or a value that is not one of the key's choices. `order` while `MENU` is off |
+| `MENU VALUE <KEY> <value>` | `OK MENU` | The value is text, 1 to 14 characters, `-` for unavailable. `range` for an unknown key, or a value that is not one of the key's fixed choices (below). `order` while `MENU` is off |
 | `STATUS` | `OK STATUS <fields>` | For people: the fields can change in any version |
 | `DIAG` | `OK DIAG <fields>` | Same |
 | `CSYNC FILTER <0..15>` | `OK CSYNC filter=<n>` | Board setting |
@@ -145,7 +145,7 @@ Sent once, when they happen. `STATE` does not repeat them.
 | `EVT CHANGER_CMD` | `cmd=play\|pause\|stop\|next\|previous\|seek_back\|seek_forward` | The radio's request to the emulated changer, `68 05 18 38 cc aa`, for media controls: `cc aa` = `03`, `02`, `01`, `0A 00`, `0A 01`, `04 00`, `04 01` |
 | `EVT MENU_OPEN` | | AA - CarPlay selected on the CD changer menu's NavBridge page: the picture is the Pi's, bring the projection forward |
 | `EVT MENU_GET` | `section=` | Send this section's values with `MENU VALUE`. On entry, then every 2 s while it is shown |
-| `EVT MENU_SET` | `key=`, `value=` (text) | Apply this choice, then report the result with `MENU VALUE` |
+| `EVT MENU_SET` | `key=`, `value=` (text) | Apply this choice, then report the result with `MENU VALUE`. `Next`: the key's next choice in the app's own list |
 
 ### Buttons
 
@@ -172,9 +172,9 @@ Sections and keys keep the spelling below, upper case. The menu's behaviour is i
 
 | Section | Keys and values |
 |---|---|
-| `SETTINGS` | `REVERSE` = `None`, `PDC`, `Camera`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. `BODY_TYPE` = `E38`, `E39`, `E46`, `E83`, `E86`, `Default` |
+| `SETTINGS` | `REVERSE` and `BODY_TYPE` = the app's choices, any text; `MENU_SET` sends `Next`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On` |
 | `AUDIO` | `SPEAKERS`, `MIC` = integer percent, 0–100 (`80%`). `CALLS` = integer gain, 0 to +10 dB (`+3 dB`). The +/− controls send the absolute target with `EVT MENU_SET`. Reply with the actual level in `MENU VALUE` to update the bottom-right readout. |
-| `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265` |
+| `VIDEO` | `DPI` and `CODEC` = the app's choices, any text; `MENU_SET` sends `Next` |
 | `GNSS` | `FIX` (`3D`), `SATS` (used/visible), `LAT`, `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (`CM4`), `CPU` (percent), `TEMP` (`52 C`), `RAM` (used/total) |
 | `PHONES` | `PAIRING` = seconds left while pairing (at most 3 digits), `-` otherwise; `MENU_SET` sends `On` or `Off`. `PHONE1` to `PHONE4` = paired phone names, `-` for none; `MENU_SET` sends `Disconnect` or `Forget` (unpair) |

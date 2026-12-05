@@ -97,9 +97,9 @@ Select CD changer with **MODE**. The STM32 shows **NavBridge** in the factory sc
 | Entry | On the factory display |
 |---|---|
 | NavBridge | **AA - CarPlay** switches the analog RGB input to the running Pi for Android Auto or CarPlay; with the CM rail off, it keeps the factory menu on screen. **Pair phone** asks the app to make the Pi visible for pairing; while pairing, the row shows the seconds left, and a second press stops it. **Paired phones** lists up to four phones; pressing one opens its page, with **Disconnect** and **Forget** on the left and its name on the right. Either asks the app to do it, then goes back to the list. **Wireless** opens **Enable**, which toggles the Pi's wireless on and off, and **Password**, shown as `****` until pressed; a second press, or leaving the page, hides it again. The telephone button still toggles pictures. |
-| Settings | Press a row to cycle its value. Reverse cycles through None, PDC and Camera. Display cycles between 16:9 and 4:3. Auto RGB toggles automatic switching to the Pi at startup. Body cycles through E38, E39, E46, E83, E86 and Default. Each list wraps to its first choice. |
-| Audio | Select Calls, Speakers or Mic to open its controls. Speakers and Mic offer +10% and −10%, from 0% to 100%. Calls offers +1 dB and −1 dB, from 0 to +10 dB. The bottom-right corner shows the current level reported by the Pi. Back returns to Audio. |
-| Video | Press DPI to cycle between 140 and 160. Press Codec to cycle between H264 and H265. |
+| Settings | Press a row to cycle its value. Reverse and Body step through the app's choices, which the firmware does not know: the app picks the next one. Display cycles between 16:9 and 4:3. Auto RGB toggles automatic switching to the Pi at startup. Each list wraps to its first choice. |
+| Audio | Speakers is at the top left, Mic directly below it, and Calls at the top right. Speakers and Mic offer +10% and −10%, from 0% to 100%. Calls offers +1 dB and −1 dB, from 0 to +10 dB. The bottom-right corner shows the current level reported by the Pi. Back returns to Audio. |
+| Video | Press DPI or Codec to step to the app's next choice. |
 | GNSS | Fix, satellites, latitude and longitude |
 | System | Pi model, CPU usage, temperature and memory |
 
@@ -116,13 +116,13 @@ NavBridge_App owns the settings and their persistence. To supply the menu, the a
 | MCU → Pi | `EVT MENU_OPEN` | Selecting AA - CarPlay switched the picture. Bring the projection or its waiting screen to the foreground. |
 | MCU → Pi | `EVT MENU_GET section=<section>` | Send current values for this section. The MCU asks on entry and every two seconds while viewing the section. |
 | Pi → MCU | `MENU VALUE <key> <value>` | Update one value. Use `-` for unavailable. The MCU replies `OK MENU`, `ERR MENU range` for an unknown key or value, or `ERR MENU order` before `MENU ON`. |
-| MCU → Pi | `EVT MENU_SET key=<key> value=<choice>` | Apply an absolute choice and report the resulting value. |
+| MCU → Pi | `EVT MENU_SET key=<key> value=<choice>` | Apply an absolute choice, or for `Next` the key's next choice in the app's list, and report the resulting value. |
 
 | Section | Keys and values |
 |---|---|
-| `SETTINGS` | `REVERSE` = `None`, `PDC`, `Camera`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. `BODY_TYPE` = `E38`, `E39`, `E46`, `E83`, `E86`, `Default`. |
+| `SETTINGS` | `REVERSE` and `BODY_TYPE` = the app's choices, any text; a press sends `value=Next`. `FORMAT` = `16:9`, `4:3`. `AUTO_SWITCH` = `Off`, `On`. |
 | `AUDIO` | `SPEAKERS` and `MIC` use integer percentages. From 75%, pressing +10% requests 85% and pressing −10% requests 65%. `CALLS` uses integer gain in dB. For example, pressing −1 dB at +4 dB sends `EVT MENU_SET key=CALLS value=+3 dB`. Adjustments stop at the endpoints. The app reports the applied mixer level with `MENU VALUE`. |
-| `VIDEO` | `DPI` = `140`, `160`. `CODEC` = `H264`, `H265`. |
+| `VIDEO` | `DPI` and `CODEC` = the app's choices, any text; a press sends `value=Next`. |
 | `GNSS` | `FIX` (e.g. `3D`), `SATS` (used/visible), `LAT` and `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (e.g. `CM4`), `CPU` (percent), `TEMP` (e.g. `52 C`), `RAM` (used/total) |
 | `PHONES` | `PAIRING` = the seconds left while pairing, at most three digits, `-` otherwise. A press sends `EVT MENU_SET key=PAIRING value=On`, or `value=Off` while pairing. `PHONE1` to `PHONE4` = the paired phones' names, `-` for none. On a phone's page, **Disconnect** sends `EVT MENU_SET key=PHONE1 value=Disconnect` and **Forget** sends `value=Forget`. The NavBridge, Paired phones and phone pages all ask for this section. |
@@ -130,7 +130,7 @@ NavBridge_App owns the settings and their persistence. To supply the menu, the a
 
 Use the key and choice spelling shown above. A value takes 1–14 printable ASCII characters. Each screen row fits 14 characters including its label, so keep readings compact. A reading expires after 6.5 seconds without an update. Edits become available after the app supplies a current value. The display shows the last confirmed value until the app reports the result.
 
-For example, opening Video sends `EVT MENU_GET section=VIDEO`. The app can answer `MENU VALUE DPI 160` and `MENU VALUE CODEC H264`. Pressing the Codec row sends `EVT MENU_SET key=CODEC value=H265`. A second quick press sends `EVT MENU_SET key=CODEC value=H264`, even if the first reply is still in flight. The app reports each applied setting with `MENU VALUE`.
+For example, opening Video sends `EVT MENU_GET section=VIDEO`. The app can answer `MENU VALUE DPI 160` and `MENU VALUE CODEC H264`. Pressing the Codec row sends `EVT MENU_SET key=CODEC value=Next`, and the app answers with its next codec, `MENU VALUE CODEC H265`. A second quick press sends another `Next`, even if the first reply is still in flight: the app steps once for each. On the Settings page, pressing Display at `16:9` sends `EVT MENU_SET key=FORMAT value=4:3`, the firmware's own next choice.
 
 ### Car clock and PDC
 

@@ -41,16 +41,13 @@ static const char *const requests[] = {
     "EVT MENU_GET section=PHONES", "EVT MENU_GET section=PHONES", "EVT MENU_GET section=WIRELESS",
     "EVT MENU_GET section=PHONES", [VOLUME] = "EVT MENU_GET section=AUDIO"
 };
-static const char *const reverse[] = { "None", "PDC", "Camera", 0 };
-static const char *const body_type[] = { "E38", "E39", "E46", "E83", "E86", "Default", 0 };
 static const char *const format[] = { "16:9", "4:3", 0 };
 static const char *const toggle[] = { "Off", "On", 0 };
-static const char *const dpi[] = { "140", "160", 0 };
-static const char *const codec[] = { "H264", "H265", 0 };
 
 /* What a press does. CYCLE: the next of a setting's choices; nothing for a reading. */
 enum action {
-    CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL, OPEN_PERCENT, OPEN_GAIN,
+    CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL,
+    NEXT,           /* the app has the choices: it steps to the next one */ OPEN_PERCENT, OPEN_GAIN,
     PHONE_COMMAND,  /* MENU_SET of the open phone, its label as the value */
     PHONE_NAME      /* the open phone's name; nothing */
 };
@@ -62,15 +59,15 @@ struct field {
     enum action action;
 };
 static const struct field fields[] = {
-    { SETTINGS, "REVERSE", "Reverse", reverse, CYCLE },
+    { SETTINGS, "REVERSE", "Reverse", 0, NEXT },
     { SETTINGS, "FORMAT", "Display", format, CYCLE },
     { SETTINGS, "AUTO_SWITCH", "Auto RGB", toggle, CYCLE },
-    { SETTINGS, "BODY_TYPE", "Body", body_type, CYCLE },
-    { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },
+    { SETTINGS, "BODY_TYPE", "Body", 0, NEXT },
     { AUDIO, "SPEAKERS", "Speakers", 0, OPEN_PERCENT },
     { AUDIO, "MIC", "Mic", 0, OPEN_PERCENT },
-    { VIDEO, "DPI", "DPI", dpi, CYCLE },
-    { VIDEO, "CODEC", "Codec", codec, CYCLE },
+    { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },
+    { VIDEO, "DPI", "DPI", 0, NEXT },
+    { VIDEO, "CODEC", "Codec", 0, NEXT },
     { GNSS, "FIX", "Fix", 0, CYCLE },
     { GNSS, "SATS", "Sats", 0, CYCLE },
     { GNSS, "LAT", "Lat", 0, CYCLE },
@@ -352,6 +349,10 @@ static void select_row(unsigned slot, uint32_t now)
             switch_to_pi();
             cdc_menu_source(1, pi_power);
         }
+        break;
+    case NEXT:  /* from a value the app still reports */
+        if (host && value[0] && now - values[field - fields].received < EXPIRY_MS)
+            send_edit(field, "Next", now);
         break;
     case PAIR:  /* start pairing, or stop it while the seconds left show */
         if (host) send_edit(field, value[0] ? "Off" : "On", now);

@@ -236,54 +236,38 @@ int main(void)
     poll_menu();
     assert(!strcmp(status, "Ready") && !screen[7][0]);
     assert(!strcmp(last_request, "EVT MENU_GET section=SETTINGS"));
-    assert(!cdc_menu_value("REVERSE Wide", now));
     click(0);
-    assert(!edits);
+    assert(!edits);  /* nothing from the app yet */
     assert(cdc_menu_value("REVERSE None", now));
-    cycle(0, "EVT MENU_SET key=REVERSE value=PDC");
-    cycle(0, "EVT MENU_SET key=REVERSE value=Camera");
-    assert(cdc_menu_value("REVERSE PDC", now));  /* earlier request confirmed mid-burst */
-    cycle(0, "EVT MENU_SET key=REVERSE value=None");
-    assert(cdc_menu_value("REVERSE Camera", now));
+    cycle(0, "EVT MENU_SET key=REVERSE value=Next");
+    cycle(0, "EVT MENU_SET key=REVERSE value=Next");  /* a burst: the app steps once for each */
+    assert(cdc_menu_value("REVERSE Mirror", now));  /* any of the app's choices */
     poll_menu();
-    assert(!strcmp(screen[0], "Reverse Camera"));
-    now += 2100;
-    cycle(0, "EVT MENU_SET key=REVERSE value=None");  /* use the app's value again after the burst */
+    assert(!strcmp(screen[0], "Reverse Mirror"));
     assert(cdc_menu_value("FORMAT 4:3", now));
     cycle(1, "EVT MENU_SET key=FORMAT value=16:9");
     cycle(1, "EVT MENU_SET key=FORMAT value=4:3");
     assert(cdc_menu_value("AUTO_SWITCH Off", now));
     cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=On");
     cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=Off");
-    assert(!cdc_menu_value("BODY_TYPE E85", now));
+    assert(cdc_menu_value("BODY_TYPE E85", now));
+    poll_menu();
+    assert(!strcmp(screen[5], "Body E85"));
+    cycle(5, "EVT MENU_SET key=BODY_TYPE value=Next");
     assert(cdc_menu_value("BODY_TYPE Default", now));
     poll_menu();
     assert(!strcmp(screen[5], "Body Default"));
-    static const char *const bodies[] = { "E38", "E39", "E46", "E83", "E86", "Default" };
-    for (unsigned i = 0; i < sizeof bodies / sizeof bodies[0]; i++) {
-        char command[48];
-        snprintf(command, sizeof command, "EVT MENU_SET key=BODY_TYPE value=%s", bodies[i]);
-        cycle(5, command);
-        snprintf(command, sizeof command, "BODY_TYPE %s", bodies[i]);
-        assert(cdc_menu_value(command, now));
-        poll_menu();
-        snprintf(command, sizeof command, "Body %s", bodies[i]);
-        assert(!strcmp(screen[5], command));
-    }
-    cycle(5, "EVT MENU_SET key=BODY_TYPE value=E38");
     assert(cdc_menu_value("BODY_TYPE -", now));
     int unavailable_edits = edits;
     click(5);
     assert(edits == unavailable_edits && !strcmp(screen[5], "Body --"));
-    assert(cdc_menu_value("BODY_TYPE E86", now));
-    cycle(5, "EVT MENU_SET key=BODY_TYPE value=Default");
     back();
     root();
 
     enter(2);
     assert(!strcmp(last_request, "EVT MENU_GET section=AUDIO"));
-    assert(!strcmp(screen[0], "Calls --") && !strcmp(screen[1], "Speakers --") && !strcmp(screen[4], "Mic --"));
-    volume_menu(1, "+10%", "-10%", "--");
+    assert(!strcmp(screen[0], "Speakers --") && !strcmp(screen[1], "Mic --") && !strcmp(screen[4], "Calls --"));
+    volume_menu(0, "+10%", "-10%", "--");
     int before = edits;
     click(0);
     assert(edits == before);
@@ -298,9 +282,9 @@ int main(void)
     cycle(1, "EVT MENU_SET key=SPEAKERS value=90%");
     assert(cdc_menu_value("SPEAKERS 90%", now));
     click(3);
-    assert(!strcmp(screen[1], "Speakers 90%") && !screen[7][0]);
+    assert(!strcmp(screen[0], "Speakers 90%") && !screen[7][0]);
     assert(cdc_menu_value("MIC 7%", now));
-    volume_menu(4, "+10%", "-10%", "7%");
+    volume_menu(1, "+10%", "-10%", "7%");
     cycle(1, "EVT MENU_SET key=MIC value=0%");
     before = edits;
     click(1);
@@ -312,7 +296,7 @@ int main(void)
     assert(edits == before && !strcmp(screen[7], "Muted"));
     click(3);
     assert(cdc_menu_value("CALLS -2 dB", now));
-    volume_menu(0, "+1 dB", "-1 dB", "-2 dB");
+    volume_menu(4, "+1 dB", "-1 dB", "-2 dB");
     cycle(1, "EVT MENU_SET key=CALLS value=0 dB");
     for (unsigned level = 1; level <= 10; level++) {
         char command[64];
@@ -346,13 +330,12 @@ int main(void)
     assert(edits == before && !strcmp(status, "Wait "));
     cdc_menu_host(1);
     click(3);
-    assert(!strcmp(screen[0], "Calls --") && !screen[7][0]);
+    assert(!strcmp(screen[4], "Calls --") && !screen[7][0]);
     back();
     enter(3);
     assert(!strcmp(last_request, "EVT MENU_GET section=VIDEO"));
-    assert(cdc_menu_value("DPI 140", now));
-    cycle(0, "EVT MENU_SET key=DPI value=160");
-    cycle(0, "EVT MENU_SET key=DPI value=140");
+    assert(cdc_menu_value("DPI 120", now));
+    cycle(0, "EVT MENU_SET key=DPI value=Next");
     assert(cdc_menu_value("CODEC H264", now));
     usb_busy = 1;
     before = edits;
@@ -360,9 +343,8 @@ int main(void)
     click(6);  /* feedback on the section page is not a setting */
     assert(edits == before && !strcmp(screen[6], "USB busy"));
     usb_busy = 0;
-    cycle(1, "EVT MENU_SET key=CODEC value=H265");
+    cycle(1, "EVT MENU_SET key=CODEC value=Next");
     assert(!screen[6][0]);
-    cycle(1, "EVT MENU_SET key=CODEC value=H264");
     assert(cdc_menu_value("CODEC H265", now));
     poll_menu();
     assert(!strcmp(screen[1], "Codec H265"));
