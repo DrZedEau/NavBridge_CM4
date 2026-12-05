@@ -401,16 +401,16 @@ int main(void)
     enter(1);  /* the iPhone's page */
     assert(!strcmp(last_request, "EVT MENU_GET section=PHONES"));
     assert(!strcmp(screen[0], "Disconnect") && !strcmp(screen[1], "Forget"));
-    assert(!strcmp(screen[4], "iPhone 15 Pro") && !screen[5][0]);
+    assert(!screen[4][0] && !screen[5][0]);  /* no name */
     assert(cdc_menu_value("PHONE2 iPhone 15", now));
     poll_menu();
-    assert(!strcmp(screen[4], "iPhone 15"));  /* follows the list */
+    assert(!screen[4][0]);
     before = edits;
     enter(0);  /* Disconnect, then back to the list */
     assert(edits == before + 1 && !strcmp(last_edit, "EVT MENU_SET key=PHONE2 value=Disconnect"));
     assert(!strcmp(screen[0], "Pixel 8") && !strcmp(screen[1], "iPhone 15"));
     enter(0);  /* the Pixel's page */
-    assert(!strcmp(screen[4], "Pixel 8"));
+    assert(!strcmp(screen[0], "Disconnect") && !screen[4][0]);
     back();  /* to the list, nothing sent */
     assert(edits == before + 1 && !strcmp(screen[0], "Pixel 8"));
     enter(0);

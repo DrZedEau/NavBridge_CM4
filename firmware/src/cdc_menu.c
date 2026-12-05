@@ -48,8 +48,7 @@ static const char *const toggle[] = { "Off", "On", 0 };
 enum action {
     CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL,
     NEXT,           /* the app has the choices: it steps to the next one */ OPEN_PERCENT, OPEN_GAIN,
-    PHONE_COMMAND,  /* MENU_SET of the open phone, its label as the value */
-    PHONE_NAME      /* the open phone's name; nothing */
+    PHONE_COMMAND   /* MENU_SET of the open phone, its label as the value */
 };
 struct field {
     enum page page;
@@ -87,8 +86,7 @@ static const struct field fields[] = {
     { PHONES, "PHONE3", "", 0, OPEN_PHONE },
     { PHONES, "PHONE4", "", 0, OPEN_PHONE },
     { PHONE, 0, "Disconnect", 0, PHONE_COMMAND },
-    { PHONE, 0, "Forget", 0, PHONE_COMMAND },
-    { PHONE, 0, "", 0, PHONE_NAME }  /* right column */
+    { PHONE, 0, "Forget", 0, PHONE_COMMAND }
 };
 #define FIELD_COUNT (sizeof fields / sizeof fields[0])
 
@@ -202,7 +200,6 @@ static const struct field *field_at(unsigned row)
 
 static void field_text(const struct field *field, char *out)
 {
-    if (field->action == PHONE_NAME) field = phone;
     const char *value = field->key ? values[field - fields].text : "";
     const char *label = field->label;
     if (field->action == REVEAL && value[0]) {
@@ -493,10 +490,6 @@ static void changed(unsigned i)
     if (page == VOLUME && &fields[i] == volume) {
         dirty |= (uint8_t)(1u << LEVEL_SLOT);
         flush_due = 1;
-        return;
-    }
-    if (page == PHONE && &fields[i] == phone) {
-        redraw();  /* its name, on this page too */
         return;
     }
     if (page != fields[i].page) return;
