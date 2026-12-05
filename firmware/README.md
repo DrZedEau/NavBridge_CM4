@@ -124,7 +124,7 @@ NavBridge_App owns the settings and their persistence. To supply the menu, the a
 | `AUDIO` | `SPEAKERS` and `MIC` use integer percentages. From 75%, pressing +10% requests 85% and pressing −10% requests 65%. `CALLS` uses integer gain in dB. For example, pressing −1 dB at +4 dB sends `EVT MENU_SET key=CALLS value=+3 dB`. Adjustments stop at the endpoints. The app reports the applied mixer level with `MENU VALUE`. |
 | `VIDEO` | `DPI` and `CODEC` = the app's choices, any text; a press sends `value=Next`. |
 | `GNSS` | `FIX` (e.g. `3D`), `SATS` (used/visible), `LAT` and `LON` (signed decimal degrees) |
-| `SYSTEM` | `MODEL` (e.g. `CM4`), `CPU` (percent), `TEMP` (e.g. `52 C`), `RAM` (used/total) |
+| `SYSTEM` | `MODEL` (e.g. `CM4`), `CPU` (percent), `TEMP` (e.g. `52 C`), `RAM` (used/total, e.g. `2.0/7.9 GB`) |
 | `PHONES` | `PAIRING` = the seconds left while pairing, at most three digits, `-` otherwise. A press sends `EVT MENU_SET key=PAIRING value=On`, or `value=Off` while pairing. `PHONE1` to `PHONE4` = the paired phones' names, `-` for none. On a phone's page, **Disconnect** sends `EVT MENU_SET key=PHONE1 value=Disconnect` and **Forget** sends `value=Forget`. The NavBridge, Paired phones and phone pages all ask for this section. |
 | `WIRELESS` | `WIRELESS` = `Off`, `On`. `PASSWORD` = the wireless password, at most 14 characters; the menu shows it only after a press, and never sends anything for that press. |
 
