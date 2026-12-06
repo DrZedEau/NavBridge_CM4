@@ -28,6 +28,24 @@ Raspberry Pi **CM4** or **CM5**, with **eMMC** (the board has no SD card slot) a
 > [!WARNING]
 > A CM4 needs a bootloader setting to turn its 3.3 V rail off at shutdown, otherwise the board keeps drawing from the car battery. See [Compute Module](documentation/README.md#compute-module).
 
+## Quick Start
+
+On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Module](documentation/FLASH.md)), both straight from the `main` branch:
+
+1. Set up the Pi, then reboot (`sudo reboot`):
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/DrZedEau/NavBridge_CM4/main/scripts/setup.sh | sudo bash
+   ```
+
+2. Flash the MCU with the latest firmware. This downloads only the flash script and the firmware images, into a temporary folder; the script asks for the sudo password for `dfu-util`, which step 1 installs:
+
+   ```bash
+   cd "$(mktemp -d)" && curl -fsSL --create-dirs -o "#1" "https://raw.githubusercontent.com/DrZedEau/NavBridge_CM4/main/{scripts/mcu-flash.sh,firmware/bin/navbridge-cm4-mcu.bin,firmware/bin/navbridge-cm4-bootloader.bin,firmware/bin/navbridge-cm4-bootloader-update.bin}" && bash scripts/mcu-flash.sh
+   ```
+
+   A blank MCU gets the NavBridge bootloader first. Details: [scripts/](scripts/README.md) and [Set up the Pi and flash the MCU](documentation/SETUP.md). Then [install the app](documentation/APP.md).
+
 ## Documentation
 
 | | |
