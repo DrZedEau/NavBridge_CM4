@@ -50,7 +50,7 @@ On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Modu
 
 | | |
 |---|---|
-| [Build and install guides](documentation/README.md) | [Make the navigation cable](documentation/NAV_CABLE.md), [flash the Compute Module](documentation/FLASH.md), [set up the Pi and flash the MCU](documentation/SETUP.md), [install the app](documentation/APP.md), [install in the car](documentation/NAV_CABLE.md#install-in-the-car) |
+| [Build and install guides](documentation/README.md) | [Make the navigation cable](documentation/NAV_CABLE.md) and the [audio cable](documentation/AUDIO_CABLE.md), [flash the Compute Module](documentation/FLASH.md), [set up the Pi and flash the MCU](documentation/SETUP.md), [install the app](documentation/APP.md), [install in the car](documentation/NAV_CABLE.md#install-in-the-car) |
 | [hardware/](hardware/README.md) | KiCad 10 project (revision 0.3), board details, revision history |
 | [firmware/](firmware/README.md) | STM32C071 firmware: I-Bus, Pi power, video source, CSYNC, USB bootloader |
 | [scripts/](scripts/README.md) | Raspberry Pi setup script and MCU flash script |
