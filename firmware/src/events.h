@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * The events the Pi gets over USB, from HELLO on (PROTOCOL.md):
+ * The events the Pi gets over USB, from HELLO on (protocol.md):
  * - the state topics (IGN, SPEED, TEMP, OBC, SENSORS, LIGHTS, PDC, RGB, CHANGER), each sent
  *   whole when it changes. When USB has no room, a topic waits, and its latest value goes
  *   out once there is: values in between can be skipped, the last one is never lost;

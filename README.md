@@ -30,7 +30,7 @@ Raspberry Pi **CM4** or **CM5**, with **eMMC** (the board has no SD card slot) a
 
 ## Quick Start
 
-On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Module](documentation/FLASH.md)), both straight from the `main` branch:
+On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Module](documentation/flash.md)), both straight from the `main` branch:
 
 1. Set up the Pi, then reboot (`sudo reboot`):
 
@@ -44,13 +44,13 @@ On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Modu
    cd "$(mktemp -d)" && curl -fsSL --create-dirs -o "#1" "https://raw.githubusercontent.com/DrZedEau/NavBridge_CM4/main/{scripts/mcu-flash.sh,firmware/bin/navbridge-cm4-mcu.bin,firmware/bin/navbridge-cm4-bootloader.bin,firmware/bin/navbridge-cm4-bootloader-update.bin}" && bash scripts/mcu-flash.sh
    ```
 
-   A blank MCU gets the NavBridge bootloader first. Details: [scripts/](scripts/README.md) and [Set up the Pi and flash the MCU](documentation/SETUP.md). Then [install the app](documentation/APP.md).
+   A blank MCU gets the NavBridge bootloader first. Details: [scripts/](scripts/README.md) and [Set up the Pi and flash the MCU](documentation/setup.md). Then [install the app](documentation/app.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [Build and install guides](documentation/README.md) | [Make the navigation cable](documentation/NAV_CABLE.md) and the [audio cable](documentation/AUDIO_CABLE.md), [flash the Compute Module](documentation/FLASH.md), [set up the Pi and flash the MCU](documentation/SETUP.md), [install the app](documentation/APP.md), [install in the car](documentation/NAV_CABLE.md#install-in-the-car) |
+| [Build and install guides](documentation/README.md) | [Make the navigation cable](documentation/nav-cable.md) and the [audio cable](documentation/audio-cable.md), [flash the Compute Module](documentation/flash.md), [set up the Pi and flash the MCU](documentation/setup.md), [install the app](documentation/app.md), [install in the car](documentation/nav-cable.md#install-in-the-car) |
 | [hardware/](hardware/README.md) | KiCad 10 project (revision 0.3), board details, revision history |
 | [firmware/](firmware/README.md) | STM32C071 firmware: I-Bus, Pi power, video source, CSYNC, USB bootloader |
 | [scripts/](scripts/README.md) | Raspberry Pi setup script and MCU flash script |

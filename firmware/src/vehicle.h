@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * What the I-Bus frames say, for the Pi (PROTOCOL.md): the car's readings, the app buttons
+ * What the I-Bus frames say, for the Pi (protocol.md): the car's readings, the app buttons
  * and the radio's requests to its CD changer, read as NavBridge App read them from the
  * frames before. No hardware access, so it can be tested on a PC.
  */

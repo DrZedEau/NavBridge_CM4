@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * The USB link with the Raspberry Pi: protocol 1, see PROTOCOL.md.
+ * The USB link with the Raspberry Pi: protocol 1, see protocol.md.
  *
  * Text lines. The Pi sends commands (HELLO, RGB, PDC, TIME, MENU, ...); each gets one
  * reply, OK or ERR, in order. After HELLO the MCU also sends events (events.h): the car's

@@ -35,4 +35,4 @@ X18729 in BMW WDS, with pins 1, 3, 4 and 6 numbered: pin 2 is between pins 1 and
 
 1. Find X18729 in the boot, on the left, and untie it from the harness.
 2. Plug the cable's 6-pin end into X18729, and its JST GH end into U1.
-3. Select the CD changer with **MODE** on the radio, once the board is installed (see [Install in the car](NAV_CABLE.md#install-in-the-car)). The radio then plays the Pi's sound.
+3. Select the CD changer with **MODE** on the radio, once the board is installed (see [Install in the car](nav-cable.md#install-in-the-car)). The radio then plays the Pi's sound.

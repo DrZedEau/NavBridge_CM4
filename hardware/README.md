@@ -91,7 +91,7 @@ The project-local libraries only include the 3D models used on the board. The ot
 | 5 | GND | 11 | Blue in |
 | 6 | Nav audio − | 12 | Nav audio + |
 
-+BATT and the navigation audio pass straight through between CN3 and CN4. The I-Bus does not: the car I-Bus (CN4 pin 5) and the navigation module's I-Bus (CN3 pin 8) each have their own ATA663231 transceiver, and the STM32 passes messages between them. The red, green and blue signals from the navigation module go through the RGB switch before reaching the display. The cable from CN3 to the navigation module is in [Make the navigation cable](../documentation/NAV_CABLE.md).
++BATT and the navigation audio pass straight through between CN3 and CN4. The I-Bus does not: the car I-Bus (CN4 pin 5) and the navigation module's I-Bus (CN3 pin 8) each have their own ATA663231 transceiver, and the STM32 passes messages between them. The red, green and blue signals from the navigation module go through the RGB switch before reaching the display. The cable from CN3 to the navigation module is in [Make the navigation cable](../documentation/nav-cable.md).
 
 ### Audio connectors
 
@@ -100,7 +100,7 @@ The project-local libraries only include the 3D models used on the board. The ot
 | U2 (microphone) | MIC in | GND | |
 | U1 (line out) | Left | GND | Right |
 
-The cable from U1 to the car's CD changer input is in [Audio cable](../documentation/AUDIO_CABLE.md).
+The cable from U1 to the car's CD changer input is in [Audio cable](../documentation/audio-cable.md).
 
 ## Buttons and LEDs
 

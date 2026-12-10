@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * PC test of the events (events.c, vehicle.c), with PROTOCOL.md's lines: make test-events.
+ * PC test of the events (events.c, vehicle.c), with protocol.md's lines: make test-events.
  */
 #include "cdchanger.h"
 #include "events.h"
@@ -104,7 +104,7 @@ int main(void)
     events_action("EVT CLOCK result=sent at=2026-11-26T19:46");
     nothing();
 
-    /* HELLO, then PROTOCOL.md's example. */
+    /* HELLO, then protocol.md's example. */
     events_start();
     dump();
     nothing();

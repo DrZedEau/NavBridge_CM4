@@ -4,7 +4,7 @@
  *
  * - I-Bus bridge between LIN1 (car) and LIN2 (navigation module), with screen-specific
  *   routing for the app buttons (buttons.h) and factory radio index (cdc_menu.h).
- * - What the frames say goes to the Raspberry Pi over USB CDC, by name (PROTOCOL.md).
+ * - What the frames say goes to the Raspberry Pi over USB CDC, by name (protocol.md).
  * - Ignition on (KL-15) turns the Raspberry Pi's 5 V buck on; it turns off once the CM
  *   3.3 V rail goes away (the Pi has shut down).
  * - The telephone button toggles the display between the navigation module and the Pi;

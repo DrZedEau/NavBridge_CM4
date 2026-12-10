@@ -108,4 +108,4 @@ vcgencmd bootloader_config
 
 It must show `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0`. If not, do step 3 again.
 
-Next: [Set up the Pi and flash the MCU](SETUP.md).
+Next: [Set up the Pi and flash the MCU](setup.md).

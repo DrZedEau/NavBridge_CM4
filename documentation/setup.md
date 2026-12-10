@@ -1,6 +1,6 @@
 # Set Up the Pi and Flash the MCU
 
-Do this on the bench, with the board powered from USB-C (J1) and **nRPIBOOT** (SW1) OFF: the MCU can only be reflashed on USB-C power. Connect to the Pi over SSH (see [Flash the Compute Module](FLASH.md)).
+Do this on the bench, with the board powered from USB-C (J1) and **nRPIBOOT** (SW1) OFF: the MCU can only be reflashed on USB-C power. Connect to the Pi over SSH (see [Flash the Compute Module](flash.md)).
 
 ## 1. Run the setup script
 
@@ -48,4 +48,4 @@ bash scripts/mcu-flash.sh
 
 See [firmware/README.md](../firmware/README.md#bootloader-and-updates) for the bootloader, the `STATUS` line and SWD.
 
-Next: [Install the NavBridge App](APP.md).
+Next: [Install the NavBridge App](app.md).

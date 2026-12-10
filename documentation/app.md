@@ -5,7 +5,7 @@
 > [!NOTE]
 > There are no prebuilt packages yet: for now the app is built on the Pi from source. Packages will be added soon.
 
-Do this after [Set up the Pi and flash the MCU](SETUP.md), over SSH, as your normal user (not `root`).
+Do this after [Set up the Pi and flash the MCU](setup.md), over SSH, as your normal user (not `root`).
 
 ## 1. Get the source and build it
 
@@ -58,4 +58,4 @@ git pull
 
 The installer keeps your configuration in `/opt/navbridge/config`.
 
-Next: [Install in the car](NAV_CABLE.md#install-in-the-car).
+Next: [Install in the car](nav-cable.md#install-in-the-car).

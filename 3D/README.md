@@ -9,7 +9,7 @@ The case for the NavBridge CM4, and the housing that holds the car's navigation 
 | Connector housing, part 1 | [BMW_NAV_Blue_Connector_part_1.stl](BMW_NAV_Blue_Connector_part_1.stl) | 37 × 16 × 27 |
 | Connector housing, part 2 | [BMW_NAV_Blue_Connector_part_2.stl](BMW_NAV_Blue_Connector_part_2.stl) | 37 × 4 × 27 |
 
-The connector housing goes around CN4, the 2 × 9 pin header that takes the car's blue X1313 plug, and holds the plug in place (see [Install in the car](../documentation/NAV_CABLE.md#install-in-the-car)). CN4 is the same as on the [CM5 NavBridge](https://github.com/DrZedEau/CM5_NavBridge), and so are the housing's two files.
+The connector housing goes around CN4, the 2 × 9 pin header that takes the car's blue X1313 plug, and holds the plug in place (see [Install in the car](../documentation/nav-cable.md#install-in-the-car)). CN4 is the same as on the [CM5 NavBridge](https://github.com/DrZedEau/CM5_NavBridge), and so are the housing's two files.
 
 The board is 100 × 100 × 1.6 mm, with 4 × M2.5 mounting holes at the corners, 3 mm from each edge. The KiCad project in [hardware/](../hardware/) can export a STEP model of the assembled board.
 

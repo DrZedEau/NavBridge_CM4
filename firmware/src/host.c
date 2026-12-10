@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * The USB link with the Raspberry Pi, protocol 1 (see host.h and PROTOCOL.md).
+ * The USB link with the Raspberry Pi, protocol 1 (see host.h and protocol.md).
  */
 #include "host.h"
 #include "board.h"

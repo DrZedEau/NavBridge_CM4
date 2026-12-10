@@ -5,7 +5,7 @@ Firmware for the **STM32C071KBT6** (U9) on the NavBridge CM4 board. Bare-metal C
 ## What it does
 
 - **I-Bus bridge.** The MCU forwards valid frames between the car (LIN1, U8) and the navigation module (LIN2, U10). It routes the app's buttons and CDC menu traffic according to which screen is active. See [Buttons](#buttons) and [CD changer menu](#cd-changer-menu).
-- **USB link with the Pi.** The MCU tells the app, by name, what happens in the car: ignition, speed, temperatures, on-board computer, reverse, lights, PDC distances, and the app buttons while the Pi's picture is shown. The app sends commands. See [PROTOCOL.md](PROTOCOL.md).
+- **USB link with the Pi.** The MCU tells the app, by name, what happens in the car: ignition, speed, temperatures, on-board computer, reverse, lights, PDC distances, and the app buttons while the Pi's picture is shown. The app sends commands. See [protocol.md](protocol.md).
 - **Raspberry Pi power.** The 5 V buck is off at power-on. The ignition message turns it on, and it turns off once the Compute Module's 3.3 V rail has gone away.
 - **Video source.** The RGB switch starts on the factory navigation picture. The telephone button toggles between the navigation module and the Pi; AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back. MENU is left to the app. The app can also switch it over USB (`RGB RPI`, `RGB NAV`).
 - **CSYNC.** Composite sync for the ADV7125, generated from the DPI `HSYNC` and `VSYNC` by TIM1 (progressive scan).
@@ -109,7 +109,7 @@ The menu is active during emulated changer playback on the factory radio screen.
 
 #### Pi integration over the existing USB port
 
-NavBridge_App owns the settings and their persistence. To supply the menu, the app sends `MENU ON` after `HELLO`; the MCU replies `OK MENU state=on` (`ERR MENU order` before `HELLO`). Closing the port, a new `HELLO` or `MENU OFF` clears the cached values and ends the subscription. The lines are in [PROTOCOL.md](PROTOCOL.md#cd-changer-menu).
+NavBridge_App owns the settings and their persistence. To supply the menu, the app sends `MENU ON` after `HELLO`; the MCU replies `OK MENU state=on` (`ERR MENU order` before `HELLO`). Closing the port, a new `HELLO` or `MENU OFF` clears the cached values and ends the subscription. The lines are in [protocol.md](protocol.md#cd-changer-menu).
 
 | Direction | Line | Behaviour |
 |---|---|---|
@@ -177,7 +177,7 @@ Sleep follows the ATA663231 datasheet (section 1.2.3): EN falls together with TX
 
 On the bench this shows with 12 V on `+BATT` and the CM off (no USB-C): the STAT LED goes off 30 s after power-up, and pulling the car I-Bus (CN4 pin 5) to GND for a moment brings it back.
 
-> **The CM must turn its 3.3 V rail off when it shuts down.** On a CM4 that needs `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` in the bootloader EEPROM, written over USB with usbboot's `recovery` files (see [Flash the Compute Module](../documentation/FLASH.md)); the CM4 defaults are `POWER_OFF_ON_HALT=0` and `WAKE_ON_GPIO=1`. Otherwise the rail stays up after `shutdown`, and the buck stays on until the battery is disconnected. The CM5 already defaults to `POWER_OFF_ON_HALT=1`, and `WAKE_ON_GPIO` does not apply to it.
+> **The CM must turn its 3.3 V rail off when it shuts down.** On a CM4 that needs `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` in the bootloader EEPROM, written over USB with usbboot's `recovery` files (see [Flash the Compute Module](../documentation/flash.md)); the CM4 defaults are `POWER_OFF_ON_HALT=0` and `WAKE_ON_GPIO=1`. Otherwise the rail stays up after `shutdown`, and the buck stays on until the battery is disconnected. The CM5 already defaults to `POWER_OFF_ON_HALT=1`, and `WAKE_ON_GPIO` does not apply to it.
 
 ### CSYNC
 
@@ -206,7 +206,7 @@ The MCU is a USB CDC ACM device (virtual serial port) behind the USB2514B hub: `
 
 The NavBridge App's `[ibus] device` setting has to point there instead of the ATmega32U4's port.
 
-The MCU and the app talk in text lines, protocol 1, described in [PROTOCOL.md](PROTOCOL.md). In short:
+The MCU and the app talk in text lines, protocol 1, described in [protocol.md](protocol.md). In short:
 
 - After opening the port, the app sends `HELLO 1`. The MCU replies with its version and capabilities, then sends the car's state by name (`EVT IGN state=on`, `EVT SPEED kmh=52 rpm=1800`, ...), and each change after that.
 - Each command gets one reply, `OK ...` or `ERR ...`, in order: `RGB RPI`, `PDC ON`, `TIME ...`, `MENU ...`, `STATUS`, `CSYNC FILTER n`, ...
@@ -390,7 +390,7 @@ The bootloader then waits in update mode, and `mcu-flash.sh` on the Pi writes th
 | [src/carclock.c](src/carclock.c) | Firmware: the car's clock from `TIME` (no hardware access, testable on a PC) |
 | [src/pdc.c](src/pdc.c) | Firmware: asks the PDC for its distances in reverse after `PDC ON` (no hardware access, testable on a PC) |
 | [src/usb_cdc.c](src/usb_cdc.c) | Firmware: USB CDC ACM device |
-| [PROTOCOL.md](PROTOCOL.md) | The USB protocol between the MCU and the app |
+| [protocol.md](protocol.md) | The USB protocol between the MCU and the app |
 | [src/host.c](src/host.c) | Firmware: the Pi's commands and their replies, `HELLO` and the session |
 | [src/events.c](src/events.c), [src/vehicle.c](src/vehicle.c) | Firmware: the events for the Pi, and what the I-Bus frames say (no hardware access, testable on a PC) |
 | [tests/](tests/) | PC tests of the menu and the events: `make test` |
