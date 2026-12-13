@@ -59,7 +59,6 @@ struct field {
 };
 static const struct field fields[] = {
     { SETTINGS, "REVERSE", "Reverse", 0, NEXT },
-    { SETTINGS, "FORMAT", "Display", format, CYCLE },
     { SETTINGS, "AUTO_SWITCH", "Auto RGB", toggle, CYCLE },
     { SETTINGS, "BODY_TYPE", "Body", 0, NEXT },
     { AUDIO, "SPEAKERS", "Speakers", 0, OPEN_PERCENT },
@@ -67,6 +66,7 @@ static const struct field fields[] = {
     { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },
     { VIDEO, "DPI", "DPI", 0, NEXT },
     { VIDEO, "CODEC", "Codec", 0, NEXT },
+    { VIDEO, "FORMAT", "Display", format, CYCLE },
     { GNSS, "FIX", "Fix", 0, CYCLE },
     { GNSS, "SATS", "Sats", 0, CYCLE },
     { GNSS, "LAT", "Lat", 0, CYCLE },

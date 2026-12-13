@@ -225,12 +225,12 @@ int main(void)
     const int legacy_before = legacy_strip_clears;
     enter(1);
     assert(legacy_strip_clears == legacy_before + 1);
-    assert(!strcmp(screen[4], "Auto RGB --") && !screen[7][0] && !strcmp(status, "Wait "));
+    assert(!strcmp(screen[1], "Auto RGB --") && !screen[5][0] && !screen[7][0] && !strcmp(status, "Wait "));
     click(2);  /* spacer above Back */
     click(7);  /* former status slot */
     assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[3], "Back") && !edits);
     click(0);
-    assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[5], "Body --"));
+    assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[4], "Body --"));
     assert(!edits && !cdc_menu_value("REVERSE PDC", now));
     cdc_menu_host(1);
     poll_menu();
@@ -244,23 +244,20 @@ int main(void)
     assert(cdc_menu_value("REVERSE Mirror", now));  /* any of the app's choices */
     poll_menu();
     assert(!strcmp(screen[0], "Reverse Mirror"));
-    assert(cdc_menu_value("FORMAT 4:3", now));
-    cycle(1, "EVT MENU_SET key=FORMAT value=16:9");
-    cycle(1, "EVT MENU_SET key=FORMAT value=4:3");
     assert(cdc_menu_value("AUTO_SWITCH Off", now));
-    cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=On");
-    cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=Off");
+    cycle(1, "EVT MENU_SET key=AUTO_SWITCH value=On");
+    cycle(1, "EVT MENU_SET key=AUTO_SWITCH value=Off");
     assert(cdc_menu_value("BODY_TYPE E85", now));
     poll_menu();
-    assert(!strcmp(screen[5], "Body E85"));
-    cycle(5, "EVT MENU_SET key=BODY_TYPE value=Next");
+    assert(!strcmp(screen[4], "Body E85"));
+    cycle(4, "EVT MENU_SET key=BODY_TYPE value=Next");
     assert(cdc_menu_value("BODY_TYPE Default", now));
     poll_menu();
-    assert(!strcmp(screen[5], "Body Default"));
+    assert(!strcmp(screen[4], "Body Default"));
     assert(cdc_menu_value("BODY_TYPE -", now));
     int unavailable_edits = edits;
-    click(5);
-    assert(edits == unavailable_edits && !strcmp(screen[5], "Body --"));
+    click(4);
+    assert(edits == unavailable_edits && !strcmp(screen[4], "Body --"));
     back();
     root();
 
@@ -334,6 +331,7 @@ int main(void)
     back();
     enter(3);
     assert(!strcmp(last_request, "EVT MENU_GET section=VIDEO"));
+    assert(!strcmp(screen[4], "Display --"));
     assert(cdc_menu_value("DPI 120", now));
     cycle(0, "EVT MENU_SET key=DPI value=Next");
     assert(cdc_menu_value("CODEC H264", now));
@@ -348,6 +346,11 @@ int main(void)
     assert(cdc_menu_value("CODEC H265", now));
     poll_menu();
     assert(!strcmp(screen[1], "Codec H265"));
+    assert(cdc_menu_value("FORMAT 4:3", now));
+    poll_menu();
+    assert(!strcmp(screen[4], "Display 4:3"));
+    cycle(4, "EVT MENU_SET key=FORMAT value=16:9");
+    cycle(4, "EVT MENU_SET key=FORMAT value=4:3");
     now += 7000;
     before = edits;
     click(1);
