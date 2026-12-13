@@ -225,12 +225,13 @@ int main(void)
     const int legacy_before = legacy_strip_clears;
     enter(1);
     assert(legacy_strip_clears == legacy_before + 1);
-    assert(!strcmp(screen[1], "Auto RGB --") && !screen[5][0] && !screen[7][0] && !strcmp(status, "Wait "));
+    assert(!strcmp(screen[4], "Autoswitch --") && !strcmp(screen[5], "GNSS rate --"));
+    assert(!screen[7][0] && !strcmp(status, "Wait "));
     click(2);  /* spacer above Back */
     click(7);  /* former status slot */
     assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[3], "Back") && !edits);
     click(0);
-    assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[4], "Body --"));
+    assert(!strcmp(screen[0], "Reverse --") && !strcmp(screen[1], "Body --"));
     assert(!edits && !cdc_menu_value("REVERSE PDC", now));
     cdc_menu_host(1);
     poll_menu();
@@ -245,19 +246,28 @@ int main(void)
     poll_menu();
     assert(!strcmp(screen[0], "Reverse Mirror"));
     assert(cdc_menu_value("AUTO_SWITCH Off", now));
-    cycle(1, "EVT MENU_SET key=AUTO_SWITCH value=On");
-    cycle(1, "EVT MENU_SET key=AUTO_SWITCH value=Off");
+    poll_menu();
+    assert(!strcmp(screen[4], "Autoswitch Off"));  /* the full 14 characters */
+    cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=On");
+    cycle(4, "EVT MENU_SET key=AUTO_SWITCH value=Off");
+    assert(cdc_menu_value("GNSS_RATE 1Hz", now));
+    poll_menu();
+    assert(!strcmp(screen[5], "GNSS rate 1Hz"));
+    cycle(5, "EVT MENU_SET key=GNSS_RATE value=Next");
+    assert(cdc_menu_value("GNSS_RATE 10Hz", now));
+    poll_menu();
+    assert(!strcmp(screen[5], "GNSS rate 10Hz"));
     assert(cdc_menu_value("BODY_TYPE E85", now));
     poll_menu();
-    assert(!strcmp(screen[4], "Body E85"));
-    cycle(4, "EVT MENU_SET key=BODY_TYPE value=Next");
+    assert(!strcmp(screen[1], "Body E85"));
+    cycle(1, "EVT MENU_SET key=BODY_TYPE value=Next");
     assert(cdc_menu_value("BODY_TYPE Default", now));
     poll_menu();
-    assert(!strcmp(screen[4], "Body Default"));
+    assert(!strcmp(screen[1], "Body Default"));
     assert(cdc_menu_value("BODY_TYPE -", now));
     int unavailable_edits = edits;
-    click(4);
-    assert(edits == unavailable_edits && !strcmp(screen[4], "Body --"));
+    click(1);
+    assert(edits == unavailable_edits && !strcmp(screen[1], "Body --"));
     back();
     root();
 

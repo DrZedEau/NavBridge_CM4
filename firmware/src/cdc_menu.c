@@ -58,9 +58,10 @@ struct field {
     enum action action;
 };
 static const struct field fields[] = {
-    { SETTINGS, "REVERSE", "Reverse", 0, NEXT },
-    { SETTINGS, "AUTO_SWITCH", "Auto RGB", toggle, CYCLE },
+    { SETTINGS, "REVERSE", "Reverse", 0, NEXT },  /* left column */
     { SETTINGS, "BODY_TYPE", "Body", 0, NEXT },
+    { SETTINGS, "AUTO_SWITCH", "Autoswitch", toggle, CYCLE },  /* right column */
+    { SETTINGS, "GNSS_RATE", "GNSS rate", 0, NEXT },
     { AUDIO, "SPEAKERS", "Speakers", 0, OPEN_PERCENT },
     { AUDIO, "MIC", "Mic", 0, OPEN_PERCENT },
     { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },

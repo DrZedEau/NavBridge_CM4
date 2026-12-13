@@ -172,7 +172,7 @@ Sections and keys keep the spelling below, upper case. The menu's behaviour is i
 
 | Section | Keys and values |
 |---|---|
-| `SETTINGS` | `REVERSE` and `BODY_TYPE` = the app's choices, any text; `MENU_SET` sends `Next`. `AUTO_SWITCH` = `Off`, `On` |
+| `SETTINGS` | `REVERSE`, `BODY_TYPE` and `GNSS_RATE` = the app's choices, any text; `MENU_SET` sends `Next`. `AUTO_SWITCH` = `Off`, `On`. `GNSS_RATE` shows at most 4 characters (`10Hz`) |
 | `AUDIO` | `SPEAKERS`, `MIC` = integer percent, 0–100 (`80%`). `CALLS` = integer gain, 0 to +10 dB (`+3 dB`). The +/− controls send the absolute target with `EVT MENU_SET`. Reply with the actual level in `MENU VALUE` to update the bottom-right readout. |
 | `VIDEO` | `DPI` and `CODEC` = the app's choices, any text; `MENU_SET` sends `Next`. `FORMAT` = `16:9`, `4:3` |
 | `GNSS` | `FIX` (`3D`), `SATS` (used/visible), `LAT`, `LON` (signed decimal degrees) |
