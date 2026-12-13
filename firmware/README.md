@@ -136,7 +136,7 @@ For example, opening Video sends `EVT MENU_GET section=VIDEO`. The app can answe
 
 Two jobs the app leaves to the MCU, which builds the frames and sends them on the car's I-Bus, as BlueBus does. Neither touches the hardware ([src/carclock.c](src/carclock.c), [src/pdc.c](src/pdc.c)), so both are testable on a PC.
 
-**Car clock.** At Settings' Set car clock, the app sends the Pi's local date and time, `TIME 2026-11-26 19:45:30`. The instrument cluster (IKE) takes hours and minutes and starts a new minute when it is set, so the MCU waits for the next minute. At 19:46:00 it sends, from the navigation computer's address (`3B`), the date then the time, in binary:
+**Car clock.** Once each time it starts, as soon as the Pi's clock is synchronized (from the GNSS receiver or the network), the app sends the Pi's local date and time, `TIME 2026-11-26 19:45:30`. The instrument cluster (IKE) takes hours and minutes and starts a new minute when it is set, so the MCU waits for the next minute. At 19:46:00 it sends, from the navigation computer's address (`3B`), the date then the time, in binary:
 
 | Frame | Data |
 |---|---|
