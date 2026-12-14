@@ -16,7 +16,7 @@ How to build, set up and install the NavBridge CM4. Steps 2 to 4 are done on the
 | A Raspberry Pi CM4 or CM5 | With eMMC and wireless, see [Compute Module](#compute-module) |
 | A heatsink | Needed on a CM5, nice to have on a CM4 |
 | The navigation cable | DIY, see [Make the navigation cable](nav-cable.md) |
-| The 3D printed connector housing and case | STL files in [3D/](../3D/README.md) |
+| The 3D printed connector housing and case | STL and STEP files in [3D/](../3D/README.md) |
 | The audio cable | From the line output (U1) to the CD changer input X18729, see [Audio cable](audio-cable.md) |
 | A microphone (optional) | Electret, on U2, for calls and the voice assistant |
 | A USB-C data cable and a 5 V / 3 A USB-C charger | For flashing and the bench setup |

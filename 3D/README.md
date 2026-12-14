@@ -1,13 +1,16 @@
 # 3D Printed Parts
 
-The case for the NavBridge CM4, and the housing that holds the car's navigation plug on CN4. The STL files are for printing. The case also has STEP models, for changing it in a CAD program.
+The case for the NavBridge CM4, with a choice of two covers, and the housing that holds the car's navigation plug on CN4. The case parts are STEP files: PrusaSlicer, Bambu Studio and OrcaSlicer open them directly, and a CAD program can change them. The connector housing is in STL files.
 
-| Part | Files | Size (mm) |
+| Part | File | Size (mm) |
 |---|---|---|
-| Case base | [NavBridge_CM4_Case_base.stl](NavBridge_CM4_Case_base.stl), [NavBridge_CM4_Case_base.step](NavBridge_CM4_Case_base.step) | 125 × 105 × 22 |
-| Case cover | [NavBridge_CM4_Case_cover.stl](NavBridge_CM4_Case_cover.stl), [NavBridge_CM4_Case_cover.step](NavBridge_CM4_Case_cover.step) | 125 × 105 × 5.6 |
+| Case base | [CM5_NavBridge_Case_base.step](CM5_NavBridge_Case_base.step) | 125 × 105 × 22 |
+| Cover with an opening for a heatsink | [CM5_NavBridge_Case_cover_heatsink.step](CM5_NavBridge_Case_cover_heatsink.step) | 125 × 105 × 5.6 |
+| Cover with vents | [CM5_NavBridge_Case_cover_vents.step](CM5_NavBridge_Case_cover_vents.step) | 125 × 105 × 5.6 |
 | Connector housing, part 1 | [BMW_NAV_Blue_Connector_part_1.stl](BMW_NAV_Blue_Connector_part_1.stl) | 37 × 16 × 27 |
 | Connector housing, part 2 | [BMW_NAV_Blue_Connector_part_2.stl](BMW_NAV_Blue_Connector_part_2.stl) | 37 × 4 × 27 |
+
+Print the base and one of the two covers.
 
 The connector housing goes around CN4, the 2 × 9 pin header that takes the car's blue X1313 plug, and holds the plug in place (see [Install in the car](../documentation/nav-cable.md#install-in-the-car)). CN4 is the same as on the [CM5 NavBridge](https://github.com/DrZedEau/CM5_NavBridge), and so are the housing's two files.
 
