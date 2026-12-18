@@ -6,7 +6,7 @@
  *   routing for the app buttons (buttons.h) and factory radio index (cdc_menu.h).
  * - What the frames say goes to the Raspberry Pi over USB CDC, by name (protocol.md).
  * - Ignition on (KL-15) turns the Raspberry Pi's 5 V buck on; it turns off once the CM
- *   3.3 V rail goes away (the Pi has shut down).
+ *   3.3 V rail goes away or both I-Buses go quiet for the sleep timeout.
  * - The telephone button toggles the display between the navigation module and the Pi;
  *   AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back.
  * - CSYNC for the ADV7125, from the DPI HSYNC and VSYNC (TIM1).
@@ -62,7 +62,7 @@ static void on_ibus_frame(uint32_t bus, const uint8_t *frame, uint32_t len)
 
     const int ignition = ibus_ignition(frame, len);
     if (ignition >= 0) {
-        power_ignition((uint8_t)ignition);
+        power_ignition((uint8_t)ignition, now);
         cdchanger_ignition((uint8_t)ignition, now);
         pdc_ignition((uint8_t)ignition);
     }
@@ -119,10 +119,10 @@ int main(void)
     cdc_menu_init(menu_display, host_menu_event, menu_show_pi);
     pdc_init(car_send);
     carclock_init(car_send);
-    power_init();
+    power_init(board_millis());
 
     for (;;) {
-        power_poll();   /* CM 3.3 V: USB and CSYNC on or off, buck off after shutdown */
+        power_poll(board_millis());
         csync_poll();
         ibus_poll();
         cdchanger_poll(board_millis());

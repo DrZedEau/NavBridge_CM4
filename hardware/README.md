@@ -137,7 +137,7 @@ The MCU can only be reflashed with the board powered from USB-C (J1). The BOOT b
 
 - The two TPS54202 converters and the two TPS2051B switches are enabled by the CM 3.3 V output, so they only run while the Compute Module is on.
 - The TPS2117 selects between the car supply and USB-C automatically, so the board can be powered on the bench from USB-C alone. A divider on its `PR1` pin makes it switch to the car supply only once the buck output is above about 4.3 V, not while the buck is still starting up. The MCU's TPS2117 does the same with the LIN regulator, above about 2.5 V.
-- The MCU is powered from the car battery through the car-side LIN transceiver's built-in 3.3 V regulator, so it keeps watching the I-Bus while the Raspberry Pi is off. It turns the 5 V buck on with the ignition, and off once the CM 3.3 V rail has gone away (see [firmware/README.md](../firmware/README.md)).
+- The MCU is powered from the car battery through the car-side LIN transceiver's built-in 3.3 V regulator, so it keeps watching the I-Bus while the Raspberry Pi is off. It turns the 5 V buck on with the ignition, and off when the CM 3.3 V rail drops or both I-Buses have been quiet for 30 s (see [firmware/README.md](../firmware/README.md)).
 - A CM5 under heavy load, together with power-hungry M.2 or USB devices, can get close to the 3.5 A of the 5 V buck.
 
 ## I-Bus

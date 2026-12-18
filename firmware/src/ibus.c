@@ -344,6 +344,7 @@ static void lin_enable(void)
         b->last_rx_us = now;
         NVIC_EnableIRQ(b->irq);
     }
+    last_activity_ms = board_millis();  /* time without a LIN supply is not bus silence */
     lin_on = 1;
 }
 
@@ -374,7 +375,10 @@ int ibus_busy(void)
 {
     for (uint32_t bus = 0; bus < IBUS_BUSES; bus++) {
         const bus_t *const b = &buses[bus];
-        if (b->q_count != 0u || b->tx_state != TX_IDLE || b->len != 0u || b->rx_tail != b->rx_head) {
+        /* At the cutoff boundary a byte may still be on the wire or awaiting its ISR. */
+        if (b->q_count != 0u || b->tx_state != TX_IDLE || b->len != 0u
+            || (b->uart->ISR & (USART_ISR_BUSY | USART_ISR_RXNE_RXFNE)) != 0u
+            || b->rx_tail != b->rx_head) {
             return 1;
         }
     }
@@ -435,7 +439,6 @@ void ibus_sleep(void)
     gpio_write(GPIOA, LIN2_TX_PIN, 1);
     board_delay_us(50);
     lin_enable();
-    last_activity_ms = board_millis();
     sleep_failures++;
 }
 

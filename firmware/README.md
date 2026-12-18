@@ -6,7 +6,7 @@ Firmware for the **STM32C071KBT6** (U9) on the NavBridge CM4 board. Bare-metal C
 
 - **I-Bus bridge.** The MCU forwards valid frames between the car (LIN1, U8) and the navigation module (LIN2, U10). It routes the app's buttons and CDC menu traffic according to which screen is active. See [Buttons](#buttons) and [CD changer menu](#cd-changer-menu).
 - **USB link with the Pi.** The MCU tells the app, by name, what happens in the car: ignition, speed, temperatures, on-board computer, reverse, lights, PDC distances, and the app buttons while the Pi's picture is shown. The app sends commands. See [protocol.md](protocol.md).
-- **Raspberry Pi power.** The 5 V buck is off at power-on. The ignition message turns it on, and it turns off once the Compute Module's 3.3 V rail has gone away.
+- **Raspberry Pi power.** The 5 V buck is off at power-on. The ignition message turns it on, and it turns off when the Compute Module's 3.3 V rail drops or both I-Buses have been quiet for 30 s.
 - **Video source.** The RGB switch starts on the factory navigation picture. The telephone button toggles between the navigation module and the Pi; AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back. MENU is left to the app. The app can also switch it over USB (`RGB RPI`, `RGB NAV`).
 - **CSYNC.** Composite sync for the ADV7125, generated from the DPI `HSYNC` and `VSYNC` by TIM1 (progressive scan).
 - **USB update.** A small bootloader of its own lets the Pi update the firmware over USB, see [Bootloader and updates](#bootloader-and-updates).
@@ -161,6 +161,7 @@ Two jobs the app leaves to the MCU, which builds the frames and sends them on th
 | Ignition on | on | | | |
 | CM 3.3 V present (`+3V3_SENSE` high for 50 ms) | | connected | running | |
 | CM 3.3 V gone | off 2 s later | disconnected | low | navigation |
+| Both I-Buses silent for 30 s on car power | off immediately | disconnected | low | navigation |
 
 - The Pi shuts itself down when it gets `EVT IGN state=off` (NavBridge App: `shutdown = true`). The MCU then sees the 3.3 V rail go away and turns the buck off.
 - If the CM never brings its 3.3 V rail up within 30 s of the buck turning on, the buck is turned off again.
@@ -169,7 +170,12 @@ Two jobs the app leaves to the MCU, which builds the frames and sends them on th
 
 ### Parked car: transceiver sleep
 
-With the CM off, the MCU runs from the car-side ATA663231's 3.3 V regulator. Once the CM and the buck are off and neither I-Bus has carried a byte for 30 s (`IBUS_SLEEP_TIMEOUT_MS` in [src/config.h](src/config.h)), the firmware puts both transceivers into Sleep mode (about 9 µA each), the navigation side first. The car-side one's regulator then switches off, and the MCU with it. The board then draws only the transceivers' sleep current from the battery.
+With the LIN transceivers enabled, 30 s of silence on both buses triggers shutdown (`IBUS_SLEEP_TIMEOUT_MS` in [src/config.h](src/config.h)). Receiving or transmitting on either bus restarts the timer. The MCU waits for pending traffic to clear. It disconnects USB, disables CSYNC and selects navigation before cutting the buck. It then puts both transceivers to sleep, navigation side first. This switches off the car-side regulator that powers the MCU.
+
+> [!WARNING]
+> The idle cutoff applies even if the last ignition message was ON and the CM still supplies 3.3 V. A running Pi can lose power during a write. Keep automatic Linux shutdown enabled to reduce the risk of data loss.
+
+On USB-C alone the LIN transceivers stay disabled and the cutoff does not run. With USB-C and 12 V both connected, USB-C can keep the CM and MCU powered after the buck switches off. In that case the MCU resumes operation and checks the CM rail again before reconnecting USB and enabling CSYNC.
 
 The next I-Bus activity wakes the car-side transceiver (any byte holds the bus low longer than its 50 to 150 µs wake-up time). Its regulator comes back, the MCU starts (bootloader, then firmware), and the transceivers are back in Normal mode within a few milliseconds. The frames sent while the MCU starts are not seen; the ignition message, which comes later, is.
 
@@ -177,7 +183,7 @@ Sleep follows the ATA663231 datasheet (section 1.2.3): EN falls together with TX
 
 On the bench this shows with 12 V on `+BATT` and the CM off (no USB-C): the STAT LED goes off 30 s after power-up, and pulling the car I-Bus (CN4 pin 5) to GND for a moment brings it back.
 
-> **The CM must turn its 3.3 V rail off when it shuts down.** On a CM4 that needs `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` in the bootloader EEPROM, written over USB with usbboot's `recovery` files (see [Flash the Compute Module](../documentation/flash.md)); the CM4 defaults are `POWER_OFF_ON_HALT=0` and `WAKE_ON_GPIO=1`. Otherwise the rail stays up after `shutdown`, and the buck stays on until the battery is disconnected. The CM5 already defaults to `POWER_OFF_ON_HALT=1`, and `WAKE_ON_GPIO` does not apply to it.
+For normal shutdown on a CM4, set `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` in the bootloader EEPROM (see [Flash the Compute Module](../documentation/flash.md)). Otherwise the CM4 keeps its rail high after shutdown and the buck can remain on while the I-Bus is active. The CM5 already turns its rail off by default.
 
 ### CSYNC
 
@@ -292,7 +298,7 @@ make release
 
 That builds the three programs into `build/` (`.elf`, `.bin`, `.hex`, `.map`) and copies the three `.bin` files to `bin/`. `make` alone only builds; `make clean` removes `build/`.
 
-Run `make test-menu` with a native C compiler (`HOST_CC`, default `cc`) to exercise the CDC menu with simulated radio, GT and Pi traffic.
+Run `make test` with a native C compiler (`HOST_CC`, default `cc`) for the menu, event and power tests. Use `make test-power` for the shutdown sequence alone.
 
 ## Bootloader and updates
 

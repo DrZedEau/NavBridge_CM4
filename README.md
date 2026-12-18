@@ -12,7 +12,7 @@ The board plugs in between the car harness and the BMW MK3/MK4 navigation module
 
 - **Video:** the Pi's picture on the factory display (analog RGB with sync on green), switched with the navigation module's picture from the factory buttons
 - **Audio:** USB audio codec, with a stereo line output to the car's AUX or CD changer input and a microphone input
-- **I-Bus:** an STM32 between the car and the navigation module turns the Pi on and off with the car, passes the factory buttons to the app and emulates a CD changer. In CD mode, a [factory-screen menu](firmware/README.md#cd-changer-menu) lets the driver select NavBridge with the rotary knob. The STM32 stays powered from the battery while the Pi is off.
+- **I-Bus:** an STM32 between the car and the navigation module turns the Pi on and off with the car, passes the factory buttons to the app and emulates a CD changer. In CD mode, a [factory-screen menu](firmware/README.md#cd-changer-menu) lets the driver select NavBridge with the rotary knob. After 30 seconds of I-Bus silence, the STM32 shuts off the buck and its own car supply.
 - **Expansion:** two M.2 Key E slots (PCIe + USB, and USB), a USB-C host port for low-power devices (500 mA) and a CSI camera connector
 - **CarPlay:** Apple MFi authentication coprocessor
 - **Bench use:** a USB-C port to flash the Compute Module and power the board without the car. The MCU is updated from the Pi over USB.
@@ -26,7 +26,7 @@ Parts, connectors, pinouts, power and the revision history: [hardware/README.md]
 Raspberry Pi **CM4** or **CM5**, with **eMMC** (the board has no SD card slot) and **wireless**. The CM5 boots faster but needs a heatsink.
 
 > [!WARNING]
-> A CM4 needs a bootloader setting to turn its 3.3 V rail off at shutdown, otherwise the board keeps drawing from the car battery. See [Compute Module](documentation/README.md#compute-module).
+> A CM4 needs a bootloader setting to turn its 3.3 V rail off at shutdown, otherwise the board can keep drawing from the battery while the I-Bus stays active. See [Compute Module](documentation/README.md#compute-module).
 
 ## Quick Start
 

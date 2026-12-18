@@ -30,7 +30,7 @@ On Windows, run the installer from the [usbboot releases](https://github.com/ras
 
 ## 3. CM4 only: set the bootloader to turn the 3.3 V rail off at shutdown
 
-The CM4 keeps its 3.3 V rail up after `shutdown` unless its bootloader EEPROM says otherwise, and the MCU waits for that rail to go away before it turns the 5 V buck off: without this setting, the board keeps drawing from the car battery after shutdown. Compute Modules ship with the `rpi-eeprom-update` service disabled, so the EEPROM is written over USB with usbboot's `recovery` files.
+The CM4 keeps its 3.3 V rail up after `shutdown` unless its bootloader EEPROM says otherwise. Setting it to turn the rail off lets the MCU cut the 5 V buck after shutdown even while the I-Bus is active. Compute Modules ship with the `rpi-eeprom-update` service disabled, so the EEPROM is written over USB with usbboot's `recovery` files.
 
 In the `usbboot` folder, edit `recovery/boot.conf`:
 

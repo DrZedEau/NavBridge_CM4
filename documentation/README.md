@@ -29,7 +29,7 @@ The board works with the **Raspberry Pi CM4** and **CM5** only. The Compute Modu
 - **Wireless** (Wi-Fi and Bluetooth)
 
 > [!WARNING]
-> **On a CM4, set the bootloader to turn the 3.3 V rail off at shutdown.** By default the CM4 keeps its 3.3 V rail up after `shutdown`. The MCU waits for that rail to go away before it turns the 5 V buck off, so the board would keep drawing from the car battery until it is disconnected. The setting (`POWER_OFF_ON_HALT=1`, `WAKE_ON_GPIO=0`) is written over USB while flashing, see [Flash the Compute Module](flash.md#3-cm4-only-set-the-bootloader-to-turn-the-33-v-rail-off-at-shutdown). The CM5 already turns its 3.3 V rail off at shutdown.
+> **On a CM4, set the bootloader to turn the 3.3 V rail off at shutdown.** By default the CM4 keeps its 3.3 V rail up after `shutdown`. The MCU can then keep the 5 V buck on until both I-Buses have been quiet for 30 seconds. The setting (`POWER_OFF_ON_HALT=1`, `WAKE_ON_GPIO=0`) is written over USB while flashing, see [Flash the Compute Module](flash.md#3-cm4-only-set-the-bootloader-to-turn-the-33-v-rail-off-at-shutdown). The CM5 already turns its 3.3 V rail off at shutdown.
 
 The CM5 uses the same connectors as the CM4 and keeps the CM4 pinout for the interfaces this board uses (DPI, USB 2.0, PCIe, CSI camera, I²C, `nRPIBOOT`, LEDs). From testing:
 

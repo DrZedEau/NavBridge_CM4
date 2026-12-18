@@ -58,10 +58,8 @@
 #define POWER_BUCK_OFF_DELAY_MS     2000u   /* CM 3.3 V gone this long: buck off */
 #define POWER_BUCK_START_TIMEOUT_MS 30000u  /* buck on but the CM never came up: buck off */
 
-/* Parked car: with the CM and the buck off, both LIN transceivers go to Sleep once the
- * I-Bus has been quiet this long. The car-side one's regulator powers the MCU, so the MCU
- * switches off with it; the next I-Bus activity wakes the transceiver and the MCU starts
- * again. */
+/* Both I-Buses quiet this long: cut the buck even with CM 3.3 V present, then sleep
+ * both LIN transceivers to remove the MCU supply until the next car-side activity. */
 #define IBUS_SLEEP_TIMEOUT_MS       30000u
 
 /* ---------------------------------------------------------------------------------------

@@ -136,7 +136,7 @@ release: all
 	@mkdir -p $(RELEASE)
 	cp $(BOOT_ELF:.elf=.bin) $(APP_ELF:.elf=.bin) $(UPD_ELF:.elf=.bin) $(RELEASE)/
 
-test: test-menu test-events
+test: test-menu test-events test-power
 
 test-menu:
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/cdc_menu.c src/cdc_menu.c src/cdchanger.c -o $(BUILD)/test-menu
@@ -146,9 +146,13 @@ test-events:
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/events.c src/events.c src/vehicle.c -o $(BUILD)/test-events
 	$(BUILD)/test-events
 
+test-power:
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/power.c src/power.c -o $(BUILD)/test-power
+	$(BUILD)/test-power
+
 clean:
 	rm -rf $(BUILD)
 
 -include $(APP_OBJS:.o=.d) $(BOOT_OBJS:.o=.d) $(UPD_OBJS:.o=.d)
 
-.PHONY: all release test test-menu test-events clean
+.PHONY: all release test test-menu test-events test-power clean
