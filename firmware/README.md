@@ -81,14 +81,18 @@ The Pi's line output (U1) goes to the radio's CD changer input, and the radio on
 - The radio's requests reach the Pi as `EVT CHANGER_CMD cmd=play`, `pause`, `stop`, `next`, `previous`, `seek_back` or `seek_forward`, so the app can turn them into media controls.
 - The MCU's frames go to the radio on the car side, and to the navigation module as well, as a real changer's frames would be forwarded to it. They are not reported to the Pi.
 
-**When it runs:**
+**Wake-up and real changer detection**
 
-- Only while the ignition is on (KL-15, from the IKE's `80 04 BF 11 xx`). It stops answering as soon as the ignition goes off.
-- **Never when the car has a real CD changer.** Any frame from address `18` that is not the MCU's own means a real changer is there: the emulator then stays off until the MCU restarts, which it does at every wake-up of a parked car (see [Parked car: transceiver sleep](#parked-car-transceiver-sleep)). A real changer announces itself (`18 04 FF 02 01`) when the car wakes up, and answers the radio's polls within milliseconds.
-- After the ignition comes on, the MCU first lets a real changer show up. It starts when a radio poll has gone 200 ms without an answer, or after 10 s if the radio has not polled. It then announces itself (`18 04 FF 02 01`), and the radio polls it at once. Both times are in [src/config.h](src/config.h) (`CDCHANGER_ANSWER_MS`, `CDCHANGER_LISTEN_MS`); `CDCHANGER_EMULATOR 0` turns the emulator off.
-- If the MCU restarts while the ignition is already on, the emulator waits for the next ignition message.
+The first valid frame on either I-Bus starts discovery. The radio can find the changer before ignition-on, in accessory mode or with the key out. Turning the key does not restart discovery or stop playback. The radio controls playback until the MCU [goes to sleep](#parked-car-transceiver-sleep). Pi power still follows KL-15.
 
-`changer` in `STATUS` shows its state: `off` (ignition off), `wait` (ignition on, waiting for a real changer to show up), `on` (answering the radio), `real` (a real changer was heard).
+- Any received frame from address `18` means a real changer is present. The MCU filters its own echoes. It yields to a real changer even during playback and stays out until the MCU restarts.
+- After the first radio poll (`68 03 18 01`), the emulator gives the real changer 200 ms to answer. Repeated polls do not restart the timer. A first poll near the end of the initial listening period still gets the full 200 ms.
+- If the radio never polls, the MCU listens for 10 s from the first valid frame. A completely silent bus or USB-C-only bench never starts discovery.
+- If neither path detects a real changer, the emulator announces itself once (`18 04 FF 02 01`) and answers subsequent polls and playback requests. The announcement counts as I-Bus activity for the power timeout.
+
+Set the two delays with `CDCHANGER_ANSWER_MS` and `CDCHANGER_LISTEN_MS` in [src/config.h](src/config.h). Set `CDCHANGER_EMULATOR` to `0` to disable emulation.
+
+The `changer` field in `STATUS` and the `state` field in `EVT CHANGER` use `off` (disabled or no traffic yet), `wait` (listening), `on` (answering the radio) and `real` (a real changer was heard).
 
 ### CD changer menu
 
@@ -298,7 +302,7 @@ make release
 
 That builds the three programs into `build/` (`.elf`, `.bin`, `.hex`, `.map`) and copies the three `.bin` files to `bin/`. `make` alone only builds; `make clean` removes `build/`.
 
-Run `make test` with a native C compiler (`HOST_CC`, default `cc`) for the menu, event and power tests. Use `make test-power` for the shutdown sequence alone.
+Run `make test` with a native C compiler (`HOST_CC`, default `cc`) for the menu, event, power and CD changer tests. Use `make test-changer` for discovery and playback or `make test-power` for the shutdown sequence.
 
 ## Bootloader and updates
 

@@ -64,11 +64,11 @@
 
 /* ---------------------------------------------------------------------------------------
  * CD changer emulator (src/cdchanger.h): answers the radio as a CD changer (address 18)
- * while the ignition is on, unless the car has a real one.
+ * while the car is awake, unless a real changer is heard.
  */
 #define CDCHANGER_EMULATOR    1        /* 0: never */
 #define CDCHANGER_ANSWER_MS   200u     /* a radio poll unanswered this long: no real changer */
-#define CDCHANGER_LISTEN_MS   10000u   /* ignition on this long without a radio poll: start */
+#define CDCHANGER_LISTEN_MS   10000u   /* from first I-Bus frame if the radio never polls */
 
 /* ---------------------------------------------------------------------------------------
  * PDC (src/pdc.h): after "PDC ON", the PDC is asked for its distances while in reverse.

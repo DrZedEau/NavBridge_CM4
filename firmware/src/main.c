@@ -10,7 +10,7 @@
  * - The telephone button toggles the display between the navigation module and the Pi;
  *   AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back.
  * - CSYNC for the ADV7125, from the DPI HSYNC and VSYNC (TIM1).
- * - CD changer emulator while the ignition is on, unless the car has a real CD changer, so
+ * - CD changer emulator while the I-Bus is awake, unless the car has a real changer, so
  *   that the radio's CD mode plays the Pi's audio.
  * - Over USB, the Pi can hand over to the bootloader to update this firmware.
  * - For the app: the car's clock from the Pi's time ("TIME ..."), and the PDC asked for its
@@ -63,7 +63,6 @@ static void on_ibus_frame(uint32_t bus, const uint8_t *frame, uint32_t len)
     const int ignition = ibus_ignition(frame, len);
     if (ignition >= 0) {
         power_ignition((uint8_t)ignition, now);
-        cdchanger_ignition((uint8_t)ignition, now);
         pdc_ignition((uint8_t)ignition);
     }
     cdchanger_frame(frame, len, now);

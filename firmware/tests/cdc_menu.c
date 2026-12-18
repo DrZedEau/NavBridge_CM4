@@ -179,8 +179,9 @@ int main(void)
     cm_on = 1;
     cdchanger_init(changer_send);
     cdc_menu_init(display, event, show_pi);
-    cdchanger_ignition(2, now);
-    cdchanger_poll(now += CDCHANGER_LISTEN_MS);
+    const uint8_t poll[] = { 0x01 };
+    assert(!frame(IBUS_CAR, 0x68, 0x18, poll, sizeof poll));
+    cdchanger_poll(now += CDCHANGER_ANSWER_MS);
     playback(0);  /* a poll or status request alone does not open the menu */
     assert(displays == 0 && !selection(IBUS_NAV, 0x40));
     nav_busy = 1;
@@ -537,13 +538,11 @@ int main(void)
     playback(1);
     assert(!screen[0][0] && !selection(IBUS_NAV, 0x40));
     playback(3);
-    cdchanger_ignition(0, now);
-    before = displays;
+    /* The radio can keep playing after key-off. It owns playback and the menu. */
+    const uint8_t key_off[] = { 0x11, 0 };
+    assert(!frame(IBUS_CAR, 0x80, 0xBF, key_off, sizeof key_off));
     poll_menu();
-    assert(displays == before && !selection(IBUS_NAV, 0x40));
-    cdchanger_ignition(2, now);
-    cdchanger_poll(now += CDCHANGER_LISTEN_MS);
-    playback(3);
+    assert(cdchanger_playing() && selection(IBUS_NAV, 0));
     const uint8_t real[] = { 2, 1 };
     frame(IBUS_CAR, 0x18, 0xFF, real, sizeof real);
     before = displays;

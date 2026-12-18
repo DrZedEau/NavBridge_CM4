@@ -8,7 +8,6 @@
 #include "ibus_msg.h"
 
 #define CDC_ADDR    0x18u
-#define RADIO_ADDR  0x68u
 
 #define MSG_DEVICE_STATUS_REQUEST 0x01u  /* 68 03 18 01: is a CD changer there? */
 #define MSG_DEVICE_STATUS         0x02u  /* 18 04 FF 02 xx: 01 just powered on, 00 ready */
@@ -18,12 +17,9 @@
 enum { STOPPED, PAUSED, PLAYING };
 
 static int (*send_frame)(const uint8_t *frame, uint32_t len);
-static uint8_t ignition_on;
-static uint32_t ignition_on_ms;
-static uint8_t real_changer;   /* sticky until the MCU restarts */
-static uint8_t active;
-static uint8_t poll_seen;      /* a radio poll is waiting for a real changer's answer */
-static uint32_t poll_ms;
+static cdchanger_state_t state;
+static uint32_t wait_since_ms;  /* first valid frame, then first radio poll if heard */
+static uint8_t poll_seen;
 static uint8_t playback;
 
 /* frame: source .. last data byte, frame[1] = length; the checksum is added here. */
@@ -46,9 +42,9 @@ static void send_device_status(uint8_t value)
 
 /* 18 0A 68 39 ss aa 00 01 00 01 01: state, audio state, no error, disc 1 present, disc 1,
  * track 1 (BCD). */
-static void send_status_values(uint8_t state, uint8_t audio)
+static void send_status_values(uint8_t status, uint8_t audio)
 {
-    uint8_t f[12] = { CDC_ADDR, 0x0A, RADIO_ADDR, MSG_CDC_STATUS, state, audio,
+    uint8_t f[12] = { CDC_ADDR, 0x0A, IBUS_ADDR_RAD, MSG_CDC_STATUS, status, audio,
                       0x00, 0x01, 0x00, 0x01, 0x01 };
     send(f);
 }
@@ -66,21 +62,6 @@ static void send_status(void)
         send_status_values(0x00, 0x02);
         break;
     }
-}
-
-static void stop_emulating(void)
-{
-    active = 0;
-    poll_seen = 0;
-    playback = STOPPED;
-}
-
-static void start_emulating(void)
-{
-    active = 1;
-    poll_seen = 0;
-    playback = STOPPED;
-    send_device_status(0x01);  /* "just powered on": the radio polls at once */
 }
 
 static void request(uint8_t command, uint8_t argument)
@@ -112,75 +93,64 @@ static void request(uint8_t command, uint8_t argument)
 void cdchanger_init(int (*send_fn)(const uint8_t *frame, uint32_t len))
 {
     send_frame = send_fn;
-    ignition_on = 0;
-    real_changer = 0;
-    stop_emulating();
-}
-
-void cdchanger_ignition(uint8_t status, uint32_t now_ms)
-{
-    const uint8_t on = (status & IBUS_IGN_KL15) != 0u;
-    if (on && !ignition_on) {
-        ignition_on_ms = now_ms;
-    }
-    if (!on) {
-        stop_emulating();
-    }
-    ignition_on = on;
+    state = CDCHANGER_OFF;
+    playback = STOPPED;
+    poll_seen = 0;
 }
 
 void cdchanger_frame(const uint8_t *f, uint32_t len, uint32_t now_ms)
 {
-    if (f[0] == CDC_ADDR) {
-        /* Not ours: a real CD changer. */
-        real_changer = 1;
-        stop_emulating();
+    if (!CDCHANGER_EMULATOR || state == CDCHANGER_REAL) {
         return;
     }
-    /* Only the radio's requests: other modules neither start nor drive the emulator. */
-    if (f[0] != RADIO_ADDR || f[2] != CDC_ADDR || ibus_data_len(len) < 1u || real_changer) {
+    if (f[0] == CDC_ADDR) {
+        /* Our own echoes are filtered by the driver. Yield for this entire wake cycle. */
+        state = CDCHANGER_REAL;
+        playback = STOPPED;
+        return;
+    }
+    if (state == CDCHANGER_OFF) {
+        /* A valid frame means the car is awake, even before the key is turned.
+         * A silent bus or a USB-only bench must never trigger an announcement. */
+        state = CDCHANGER_WAITING;
+        wait_since_ms = now_ms;
+    }
+    if (f[0] != IBUS_ADDR_RAD || f[2] != CDC_ADDR || ibus_data_len(len) < 1u) {
         return;
     }
     const uint8_t msg = f[3];
     if (msg == MSG_DEVICE_STATUS_REQUEST) {
-        if (active) {
+        if (state == CDCHANGER_ACTIVE) {
             send_device_status(0x00);
             send_status();
-        } else if (ignition_on && !poll_seen) {
-            poll_seen = 1;  /* a real changer answers within milliseconds */
-            poll_ms = now_ms;
+        } else if (!poll_seen) {
+            poll_seen = 1;
+            wait_since_ms = now_ms;
         }
-    } else if (msg == MSG_CDC_REQUEST && active && ibus_data_len(len) >= 3u) {
+    } else if (msg == MSG_CDC_REQUEST && state == CDCHANGER_ACTIVE && ibus_data_len(len) >= 3u) {
         request(f[4], f[5]);
     }
 }
 
 int cdchanger_playing(void)
 {
-    return active && playback == PLAYING;
+    return state == CDCHANGER_ACTIVE && playback == PLAYING;
 }
 
 void cdchanger_poll(uint32_t now_ms)
 {
-    if (!CDCHANGER_EMULATOR || !ignition_on || real_changer || active) {
+    if (state != CDCHANGER_WAITING) {
         return;
     }
-    if ((poll_seen && now_ms - poll_ms >= CDCHANGER_ANSWER_MS)
-        || now_ms - ignition_on_ms >= CDCHANGER_LISTEN_MS) {
-        start_emulating();
+    /* A poll just before the listening deadline still gets the full answer window. */
+    const uint32_t wait_ms = poll_seen ? CDCHANGER_ANSWER_MS : CDCHANGER_LISTEN_MS;
+    if (now_ms - wait_since_ms >= wait_ms) {
+        state = CDCHANGER_ACTIVE;
+        send_device_status(0x01);  /* "just powered on": invite the radio to poll */
     }
 }
 
 cdchanger_state_t cdchanger_state(void)
 {
-    if (!CDCHANGER_EMULATOR) {
-        return CDCHANGER_OFF;
-    }
-    if (real_changer) {
-        return CDCHANGER_REAL;
-    }
-    if (active) {
-        return CDCHANGER_ACTIVE;
-    }
-    return ignition_on ? CDCHANGER_WAITING : CDCHANGER_OFF;
+    return state;
 }

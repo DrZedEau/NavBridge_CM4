@@ -7,12 +7,10 @@
  * (68 05 18 38 ..) reach the app as EVT CHANGER_CMD (events.h). Only the radio's requests
  * count: other modules' frames to address 18 are ignored.
  *
- * Active only while the ignition is on (KL-15), and never when the car has a real CD
- * changer: any frame from address 18 that is not ours (our own frames are never received)
- * turns the emulator off until the MCU restarts, which it does at every wake-up of a parked
- * car. After the ignition comes on, the emulator waits for a radio poll (68 03 18 01) that
- * goes unanswered, or for CDCHANGER_LISTEN_MS without any, before it announces itself, so
- * that a real changer has the time to show up first.
+ * The first valid frame on either I-Bus starts discovery, independently of ignition
+ * and Pi power. Wait for a real changer before announcing: CDCHANGER_ANSWER_MS after
+ * the radio's first poll (68 03 18 01), or CDCHANGER_LISTEN_MS if there is no poll.
+ * Any received frame from address 18 disables emulation until the MCU restarts.
  *
  * No hardware access, so it can be tested on a PC: frames go out through the function given
  * to cdchanger_init.
@@ -23,17 +21,14 @@
 #include <stdint.h>
 
 typedef enum {
-    CDCHANGER_OFF,      /* ignition off */
-    CDCHANGER_WAITING,  /* ignition on, giving a real CD changer the time to answer */
+    CDCHANGER_OFF,      /* disabled or no I-Bus traffic yet */
+    CDCHANGER_WAITING,  /* listening for a real changer */
     CDCHANGER_ACTIVE,   /* answering the radio as its CD changer */
     CDCHANGER_REAL,     /* a real CD changer was heard: never active until the MCU restarts */
 } cdchanger_state_t;
 
 /* send: queue a complete frame (checksum included); returns 0 if it could not. */
 void cdchanger_init(int (*send)(const uint8_t *frame, uint32_t len));
-
-/* The IKE's ignition status byte (80 04 BF 11 xx). */
-void cdchanger_ignition(uint8_t status, uint32_t now_ms);
 
 /* Every valid frame heard, from either bus. */
 void cdchanger_frame(const uint8_t *frame, uint32_t len, uint32_t now_ms);
