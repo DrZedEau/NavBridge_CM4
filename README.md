@@ -48,6 +48,10 @@ On the Pi, once the Compute Module runs Raspberry Pi OS ([Flash the Compute Modu
 
 ## Documentation
 
+Read the [NavBridge documentation](https://drzedeau.github.io/NavBridge_Docs/) online.
+
+### Guides and files in this repository
+
 | | |
 |---|---|
 | [Build and install guides](documentation/README.md) | [Make the navigation cable](documentation/nav-cable.md) and the [audio cable](documentation/audio-cable.md), [flash the Compute Module](documentation/flash.md), [set up the Pi and flash the MCU](documentation/setup.md), [install the app](documentation/app.md), [install in the car](documentation/nav-cable.md#install-in-the-car) |
