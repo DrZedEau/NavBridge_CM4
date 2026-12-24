@@ -343,8 +343,10 @@ int main(void)
     enter(3);
     assert(!strcmp(last_request, "EVT MENU_GET section=VIDEO"));
     assert(!strcmp(screen[4], "Display --"));
-    assert(cdc_menu_value("DPI 120", now));
-    cycle(0, "EVT MENU_SET key=DPI value=Next");
+    assert(!cdc_menu_value("DPI 160", now));  /* its key before UI_SIZE */
+    assert(cdc_menu_value("UI_SIZE Normal", now));
+    cycle(0, "EVT MENU_SET key=UI_SIZE value=Next");
+    assert(!strcmp(screen[0], "UI size Normal"));  /* the full 14 characters */
     assert(cdc_menu_value("CODEC H264", now));
     usb_busy = 1;
     before = edits;

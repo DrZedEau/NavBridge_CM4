@@ -65,7 +65,7 @@ static const struct field fields[] = {
     { AUDIO, "SPEAKERS", "Speakers", 0, OPEN_PERCENT },
     { AUDIO, "MIC", "Mic", 0, OPEN_PERCENT },
     { AUDIO, "CALLS", "Calls", 0, OPEN_GAIN },
-    { VIDEO, "DPI", "DPI", 0, NEXT },
+    { VIDEO, "UI_SIZE", "UI size", 0, NEXT },
     { VIDEO, "CODEC", "Codec", 0, NEXT },
     { VIDEO, "FORMAT", "Display", format, CYCLE },
     { GNSS, "FIX", "Fix", 0, CYCLE },
