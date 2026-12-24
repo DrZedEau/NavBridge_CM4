@@ -174,7 +174,7 @@ Sections and keys keep the spelling below, upper case. The menu's behaviour is i
 |---|---|
 | `SETTINGS` | `REVERSE`, `BODY_TYPE` and `GNSS_RATE` = the app's choices, any text; `MENU_SET` sends `Next`. `AUTO_SWITCH` = `Off`, `On`. `GNSS_RATE` shows at most 4 characters (`10Hz`) |
 | `AUDIO` | `SPEAKERS`, `MIC` = integer percent, 0–100 (`80%`). `CALLS` = integer gain, 0 to +10 dB (`+3 dB`). The +/− controls send the absolute target with `EVT MENU_SET`. Reply with the actual level in `MENU VALUE` to update the bottom-right readout. |
-| `VIDEO` | `UI_SIZE` (`Small`, `Normal`, `Large`) and `CODEC` = the app's choices, any text; `MENU_SET` sends `Next`. `FORMAT` = `16:9`, `4:3` |
+| `VIDEO` | `UI_SIZE` (`Small`, `Normal`) and `CODEC` = the app's choices, any text; `MENU_SET` sends `Next`. `FORMAT` = `16:9`, `4:3` |
 | `GNSS` | `FIX` (`3D`), `SATS` (used/visible), `LAT`, `LON` (signed decimal degrees) |
 | `SYSTEM` | `MODEL` (`CM4`), `CPU` (percent), `TEMP` (`52 C`), `RAM` (used/total, `2.0/7.9 GB`) |
 | `PHONES` | `PAIRING` = seconds left while pairing (at most 3 digits), `-` otherwise; `MENU_SET` sends `On` or `Off`. `PHONE1` to `PHONE4` = paired phone names, `-` for none; `MENU_SET` sends `Disconnect` or `Forget` (unpair) |
