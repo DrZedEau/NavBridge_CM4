@@ -10,7 +10,7 @@ The NavBridge CM4 sits between the car's harness and the BMW navigation module:
 ### Parts
 
 - **Board end:** a Molex Micro-Fit 3.0 receptacle housing, 2 × 6 pins (43025-1200), and 12 female crimp terminals (43030 series, for your wire size)
-- **Navigation module end:** an 18-pin plug for the X1313 socket. The OEM blue plug is no longer available, but a white or black 18-pin TE Connectivity 1379100-2 fits once you cut off the extra plastic, so that it sits next to the other plugs on the module. You also need its 12 contacts.
+- **Navigation module end:** an 18-pin plug for the X1313 socket. The OEM blue plug is no longer available, but a white or black 18-pin TE Connectivity 1379100-2 (with its connector: TE 1379102-1) fits once you cut off the extra plastic, so that it sits next to the other plugs on the module. You also need its 12 contacts (TE 144969-1).
 - 12 wires: at least 0.5 mm² (20 AWG) for +BATT and the grounds
 - A crimp tool for both terminal types, and harness tape
 
