@@ -4,9 +4,9 @@ The case for the NavBridge CM4, with a choice of two covers, and the housing tha
 
 | Part | File | Size (mm) |
 |---|---|---|
-| Case base | [CM5_NavBridge_Case_base.step](CM5_NavBridge_Case_base.step) | 125 × 105 × 22 |
-| Cover with an opening for a heatsink | [CM5_NavBridge_Case_cover_heatsink.step](CM5_NavBridge_Case_cover_heatsink.step) | 125 × 105 × 5.6 |
-| Cover with vents | [CM5_NavBridge_Case_cover_vents.step](CM5_NavBridge_Case_cover_vents.step) | 125 × 105 × 5.6 |
+| Case base | [NavBridge_CM4_Case_base.step](NavBridge_CM4_Case_base.step) | 125 × 105 × 22 |
+| Cover with an opening for a heatsink | [NavBridge_CM4_Case_cover_heatsink.step](NavBridge_CM4_Case_cover_heatsink.step) | 125 × 105 × 5.6 |
+| Cover with vents | [NavBridge_CM4_Case_cover_vents.step](NavBridge_CM4_Case_cover_vents.step) | 125 × 105 × 5.6 |
 | Connector housing, part 1 | [BMW_NAV_Blue_Connector_part_1.stl](BMW_NAV_Blue_Connector_part_1.stl) | 37 × 16 × 27 |
 | Connector housing, part 2 | [BMW_NAV_Blue_Connector_part_2.stl](BMW_NAV_Blue_Connector_part_2.stl) | 37 × 4 × 27 |
 
