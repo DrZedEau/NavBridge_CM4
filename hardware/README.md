@@ -100,7 +100,7 @@ The project-local libraries only include the 3D models used on the board. The ot
 | U2 (microphone) | MIC in | GND | |
 | U1 (line out) | Left | GND | Right |
 
-The cable from U1 to the car's CD changer input is in [Audio cable](../documentation/audio-cable.md).
+The cable from U1 to the car's CD changer input, the microphone's wires and where the pins are on both connectors are in [Audio cable](../documentation/audio-cable.md).
 
 ## Buttons and LEDs
 

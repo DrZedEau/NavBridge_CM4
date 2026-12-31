@@ -18,7 +18,7 @@ How to build, set up and install the NavBridge CM4. Steps 2 to 4 are done on the
 | The navigation cable | DIY, see [Make the navigation cable](nav-cable.md) |
 | The 3D printed connector housing and case | STL and STEP files in [3D/](../3D/README.md) |
 | The audio cable | From the line output (U1) to the CD changer input X18729, see [Audio cable](audio-cable.md) |
-| A microphone (optional) | Electret, on U2, for calls and the voice assistant |
+| A microphone (optional) | Electret, on U2, for calls and the voice assistant, see [Microphone](audio-cable.md#microphone-optional) |
 | A USB-C data cable and a 5 V / 3 A USB-C charger | For flashing and the bench setup |
 
 ## Compute Module

@@ -17,19 +17,44 @@ The CD changer input is the black 6-pin plug **X18729** (its name in BMW WDS), t
 
 ### Wiring
 
-| U1 (board) | Signal | X18729 (car) |
-|---|---|---|
-| 1 | Left audio | 1 |
-| 2 | GND | 2 |
-| 3 | Right audio | 4 |
+| U1 (board) | Signal | Wire | X18729 (car) |
+|---|---|---|---|
+| 1 | Left audio | Red | 1 |
+| 2 | GND | Black | 2 |
+| 3 | Right audio | Yellow | 4 |
 
 Pins 3, 5 and 6 of X18729 stay empty. U1's pinout is in [Audio connectors](../hardware/README.md#audio-connectors).
+
+To find left and right on U1, hold the board with the Compute Module side up and look into the connector from the edge of the board:
+
+| On the left (towards U2) | In the middle | On the right (towards CN3) |
+|---|---|---|
+| Left audio (pin 1) | GND (pin 2) | Right audio (pin 3) |
+
+A white dot printed on the board, behind the connector, marks pin 1.
+
+> [!IMPORTANT]
+> Double-check the wires before you connect the cable. The colours and their order can differ on a pre-crimped cable, so go by the position on U1, not by the colour.
 
 X18729 in BMW WDS, with pins 1, 3, 4 and 6 numbered: pin 2 is between pins 1 and 3, and pin 5 between pins 4 and 6.
 
 <p align="center">
   <img src="../images/Installation/cdc-audio-x18729.webp" width="470">
 </p>
+
+## Microphone (optional)
+
+An electret microphone goes to U2, the 2-pin JST GH connector next to U1.
+
+| U2 (board) | Signal | Wire |
+|---|---|---|
+| 1 | Mic in | Black |
+| 2 | GND | Red |
+
+Looking into U2 the same way, from the edge of the board with the Compute Module side up, mic in (pin 1) is on the left and GND (pin 2) on the right, towards U1.
+
+> [!IMPORTANT]
+> Double-check these two wires as well: here the red wire is GND and the black one is the signal. Another cable or microphone can have them the other way round.
 
 ## Connect it in the car
 
