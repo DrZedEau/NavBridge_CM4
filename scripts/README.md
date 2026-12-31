@@ -50,6 +50,30 @@ The bootloader EEPROM setting a CM4 needs (`POWER_OFF_ON_HALT=1`, `WAKE_ON_GPIO=
 
 The previous board's script is `software/scripts/setup.sh` in the [CM5 NavBridge](https://github.com/DrZedEau/CM5_NavBridge) repository. Unlike that board, the NavBridge CM4 generates the composite sync with the STM32, so the `dpi_csync` PIO service (CM5 only) is not needed.
 
+## Display timing
+
+[display-timing.py](display-timing.py) helps you choose between two timings for the BMW display. The board works with both, but which one is sharper depends on the screen, so do this in the car, with the Pi's picture on the display. Connect to the Pi over SSH (on its own hotspot, at `10.42.0.1`), then from this repository (no internet needed):
+
+```bash
+python3 scripts/display-timing.py
+```
+
+1. It asks for your password, stops NavBridge's display program and shows a test picture that changes between **TIMING A** and **TIMING B** every 10 seconds. Which is which changes from run to run, so that you judge the picture only.
+2. Compare the small text and the thin lines. Keep your head at the same height: the viewing angle changes the picture too.
+3. Type `A` or `B`, then Enter. Enter alone changes nothing.
+4. It tells you which timing was which, starts NavBridge again, saves your choice in `/boot/firmware/config.txt` (the previous one is kept as a backup) and offers to restart the board. The new timing applies after the restart.
+
+| Timing | In `config.txt` | Frame rate |
+|---|---|---|
+| 7.985 MHz | `dtparam=clock-frequency=7985000` | 60.0 Hz |
+| 8.000 MHz (default) | `dtparam=clock-frequency=8000000` | 60.1 Hz |
+
+Only the pixel clock changes: the MCU scales [CSYNC](../firmware/README.md#csync) to the line period it measures. To change your mind, run the script again. App updates keep your choice, but running `setup.sh` again writes 8.000 MHz back.
+
+`python3 scripts/display-timing.py check` prints the timing in use and the saved one, and changes nothing.
+
+A picture that shakes sideways is a different problem: see `CSYNC FILTER` in the [firmware README](../firmware/README.md#csync).
+
 ## License
 
 GPL-2.0, see [LICENSE](LICENSE).
