@@ -5,7 +5,7 @@
  * Same output as the progressive program of raspberrypi/utils piolib/examples/dpi_csync.c
  * (Copyright (c) 2024 Raspberry Pi Ltd) and of mbt28/pico-csync-generator:
  *   - CSYNC asserts on the HSYNC leading edge and lasts one HSYNC width (5.0 us);
- *   - while VSYNC is active, the pulse lasts one line minus one HSYNC width (58.5 us).
+ *   - while VSYNC is active, the pulse lasts one line minus one HSYNC width (58.6 us).
  *
  * TIM1 does it in hardware, with no interrupt per line:
  *   PA8 HSYNC -> TI1. Slave reset mode: each HSYNC leading edge restarts the counter, and
@@ -20,8 +20,9 @@
  *
  * The widths come from the DPI mode in config.h, in pixels (HSYNC 40 of 508), scaled to the
  * line period that TIM1 measures. So the internal oscillator's tolerance cancels out: the
- * pulses are 5.0 us and 58.5 us with the accuracy of the Raspberry Pi's crystal. CSYNC only
- * starts once the line period is within 1/16 of the expected 63.5 us.
+ * pulses are 5.0 us and 58.6 us (at 7.985 MHz, the default pixel clock) with the accuracy of
+ * the Raspberry Pi's crystal. CSYNC only starts once the line period is within 1/16 of the
+ * nominal 63.5 us (NOMINAL_PERIOD), which covers both 7.985 and 8.000 MHz.
  */
 #include "csync.h"
 #include "board.h"
@@ -43,8 +44,9 @@
 
 /* TI1 input filter (TIMx_CCMR1 IC1F). It also sets the delay from the HSYNC edge to the
  * CSYNC edge (about 0.1 us + the filter time), hence where that edge falls against the
- * ADV7125's 8 MHz sampling clock: 0 none, 1: 2 samples, 2: 4 samples (83 ns), 3: 8, 4: 12,
- * 5: 16, 6: 24, 7: 32 (667 ns) at 48 MHz. Adjustable at run time (CSYNC FILTER n).
+ * ADV7125's sampling clock (the pixel clock): 0 none, 1: 2 samples, 2: 4 samples (83 ns),
+ * 3: 8, 4: 12, 5: 16, 6: 24, 7: 32 (667 ns) at 48 MHz. Adjustable at run time (CSYNC
+ * FILTER n).
  *
  * Tested in the car on the BMW display (prototype, CM5): 2 puts the edge on a DAC sampling
  * instant and the picture shakes horizontally; 1 and 0 are steady. 0 is the farthest from

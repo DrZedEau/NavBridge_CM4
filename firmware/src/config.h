@@ -14,14 +14,19 @@
  * CSYNC
  *
  * DPI mode of the BMW display, as in the Raspberry Pi config.txt (vc4-kms-dpi-generic):
- *   clock-frequency=8000000, hactive=400, hfp=8, hsync=40, hbp=60, hsync-invert, vsync-invert
+ *   clock-frequency=7985760, hactive=400, hfp=8, hsync=40, hbp=60, hsync-invert, vsync-invert
  *
- *   HSYNC width = hsync pixels / pixel clock = 40 / 8 MHz  = 5.0 us
- *   Line period = total pixels / pixel clock = 508 / 8 MHz = 63.5 us
+ *   HSYNC width = hsync pixels / pixel clock = 40 / 7.985 MHz  = 5.0 us
+ *   Line period = total pixels / pixel clock = 508 / 7.985 MHz = 63.6 us
  *
  * CSYNC follows HSYNC (5.0 us). While VSYNC is active, as in the progressive program of
  * raspberrypi/utils piolib/examples/dpi_csync.c, the pulse lasts one line minus one HSYNC
- * width: 63.5 - 5.0 = 58.5 us.
+ * width: 63.6 - 5.0 = 58.6 us.
+ *
+ * Owners can also choose 8.000 MHz (scripts/display-timing.py): 63.5 us per line. The same
+ * firmware does both, because csync.c scales the pulses to the line period it measures.
+ * CSYNC_PIXEL_CLOCK_KHZ is a round value, only used to recognise a valid line period (within
+ * 1/16): it does not have to match config.txt exactly.
  */
 #define CSYNC_PIXEL_CLOCK_KHZ  8000u
 #define CSYNC_HSYNC_PIXELS     40u

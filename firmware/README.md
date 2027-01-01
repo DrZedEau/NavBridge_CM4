@@ -191,20 +191,22 @@ For normal shutdown on a CM4, set `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` in 
 
 ### CSYNC
 
-The DPI mode of the BMW display (`config.txt`: 8 MHz pixel clock, `hsync=40`, 508 pixels per line, `hsync-invert`, `vsync-invert`) gives:
+The DPI mode of the BMW display (`config.txt`: 7.985 MHz pixel clock, `hsync=40`, 508 pixels per line, `hsync-invert`, `vsync-invert`) gives:
 
-- HSYNC width = hsync pixels / pixel clock = 40 / 8 MHz = **5.0 µs**
-- Line period = total pixels / pixel clock = 508 / 8 MHz = **63.5 µs**
+- HSYNC width = hsync pixels / pixel clock = 40 / 7.985 MHz = **5.0 µs**
+- Line period = total pixels / pixel clock = 508 / 7.985 MHz = **63.6 µs**
 
-As in the progressive program of Raspberry Pi's [dpi_csync.c](https://github.com/raspberrypi/utils/blob/master/piolib/examples/dpi_csync.c), CSYNC starts on each HSYNC leading edge and lasts one HSYNC width (5.0 µs). While VSYNC is active, it lasts one line minus one HSYNC width (58.5 µs). CSYNC is active low, like the ADV7125 `SYNC` input.
+With the other [display timing](../scripts/README.md#display-timing), 8.000 MHz, the line period is 63.5 µs. The same firmware does both.
+
+As in the progressive program of Raspberry Pi's [dpi_csync.c](https://github.com/raspberrypi/utils/blob/master/piolib/examples/dpi_csync.c), CSYNC starts on each HSYNC leading edge and lasts one HSYNC width (5.0 µs). While VSYNC is active, it lasts one line minus one HSYNC width (58.6 µs). CSYNC is active low, like the ADV7125 `SYNC` input.
 
 TIM1 does it in hardware, with no interrupt per line: each HSYNC leading edge restarts the counter (slave reset mode on PA8), CH2 drives CSYNC on PA9 in PWM mode for the pulse width, and the VSYNC interrupt (PA6) chooses the width. A VSYNC change that comes during the HSYNC part of a pulse applies to that pulse, as the RP1 program reads VSYNC at the end of HSYNC.
 
-The widths are set in pixels in [src/config.h](src/config.h) and scaled to the line period that TIM1 measures, so the internal oscillator's tolerance cancels out: the pulses have the accuracy of the Pi's crystal. CSYNC only runs while the measured line period is within 1/16 of 63.5 µs; otherwise, or when HSYNC stops, it stays idle (high).
+The widths are set in pixels in [src/config.h](src/config.h) and scaled to the line period that TIM1 measures, so the internal oscillator's tolerance cancels out: the pulses have the accuracy of the Pi's crystal. CSYNC only runs while the measured line period is within 1/16 of a nominal 63.5 µs, which covers both timings; otherwise, or when HSYNC stops, it stays idle (high).
 
 A VSYNC edge that comes within 3 µs of the next line waits for that line to start, so the broad pulses start on the same line in every frame. On the prototype the CM5's VSYNC edges come 1.8 µs into the line, inside the HSYNC part, and every change applies to that line (`vspos=86..89 vsnow=... vsnext=0` in `STATUS`).
 
-**Edge phase against the DAC clock.** The ADV7125 latches `SYNC` on the Pi's 8 MHz pixel clock, while the MCU's CSYNC edges sit on its own 48 MHz grid, a fixed delay after the HSYNC edge plus 0 to 21 ns. If that fixed delay puts the edge right at a DAC sampling instant, the DAC catches it one pixel (125 ns) apart from one line to the next, and the picture shakes horizontally. The delay depends on the TI1 input filter, which `CSYNC FILTER n` changes live: 0, 1, 2 and 4 give four different phases, about 21 to 42 ns apart. In the car (prototype, CM5, BMW display) filter 2 made the picture shake, and 0 and 1 were steady; the default is 0 (`CSYNC_INPUT_FILTER` in [src/csync.c](src/csync.c)), the farthest from the bad phase. Another board or Compute Module could put the bad phase elsewhere: check the picture, and try `CSYNC FILTER 1`, `2` or `4` if it shakes.
+**Edge phase against the DAC clock.** The ADV7125 latches `SYNC` on the Pi's pixel clock, while the MCU's CSYNC edges sit on its own 48 MHz grid, a fixed delay after the HSYNC edge plus 0 to 21 ns. If that fixed delay puts the edge right at a DAC sampling instant, the DAC catches it one pixel (125 ns) apart from one line to the next, and the picture shakes horizontally. The delay depends on the TI1 input filter, which `CSYNC FILTER n` changes live: 0, 1, 2 and 4 give four different phases, about 21 to 42 ns apart. In the car (prototype, CM5, BMW display) filter 2 made the picture shake, and 0 and 1 were steady; the default is 0 (`CSYNC_INPUT_FILTER` in [src/csync.c](src/csync.c)), the farthest from the bad phase. Another board or Compute Module could put the bad phase elsewhere: check the picture, and try `CSYNC FILTER 1`, `2` or `4` if it shakes.
 
 ### USB
 
