@@ -68,6 +68,7 @@ static const struct field fields[] = {
     { VIDEO, "UI_SIZE", "UI size", 0, NEXT },
     { VIDEO, "CODEC", "Codec", 0, NEXT },
     { VIDEO, "FORMAT", "Display", format, CYCLE },
+    { VIDEO, "THEME", "Theme", 0, NEXT },
     { GNSS, "FIX", "Fix", 0, CYCLE },
     { GNSS, "SATS", "Sats", 0, CYCLE },
     { GNSS, "LAT", "Lat", 0, CYCLE },

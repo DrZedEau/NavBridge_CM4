@@ -364,10 +364,21 @@ int main(void)
     assert(!strcmp(screen[4], "Display 4:3"));
     cycle(4, "EVT MENU_SET key=FORMAT value=16:9");
     cycle(4, "EVT MENU_SET key=FORMAT value=4:3");
+    before = edits;
+    click(5);  /* nothing to step from until the app sends its theme */
+    assert(edits == before && !strcmp(screen[5], "Theme --"));
+    assert(cdc_menu_value("THEME Amber", now));
+    poll_menu();
+    assert(!strcmp(screen[5], "Theme Amber"));
+    cycle(5, "EVT MENU_SET key=THEME value=Next");
+    assert(cdc_menu_value("THEME Burgundy", now));  /* any name of the app's */
+    poll_menu();
+    assert(!strcmp(screen[5], "Theme Burgundy"));  /* the full 14 characters */
     now += 7000;
     before = edits;
     click(1);
-    assert(edits == before && !strcmp(screen[1], "Codec --"));
+    click(5);
+    assert(edits == before && !strcmp(screen[1], "Codec --") && !strcmp(screen[5], "Theme --"));
     back();
 
     click(4);
