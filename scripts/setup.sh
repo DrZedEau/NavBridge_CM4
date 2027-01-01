@@ -61,7 +61,7 @@ disable_overscan=1
 arm_boost=1
 
 dtoverlay=vc4-kms-dpi-generic
-dtparam=clock-frequency=8000000
+dtparam=clock-frequency=7985760
 dtparam=hactive=400,hfp=8,hsync=40,hbp=60
 dtparam=vactive=240,vfp=3,vsync=3,vbp=16
 dtparam=rgb888

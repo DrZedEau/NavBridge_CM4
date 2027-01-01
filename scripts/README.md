@@ -65,10 +65,10 @@ python3 scripts/display-timing.py
 
 | Timing | In `config.txt` | Frame rate |
 |---|---|---|
-| 7.985 MHz | `dtparam=clock-frequency=7985000` | 60.0 Hz |
-| 8.000 MHz (default) | `dtparam=clock-frequency=8000000` | 60.1 Hz |
+| 7.985 MHz (default) | `dtparam=clock-frequency=7985000` (`setup.sh` writes `7985760`, which the display driver treats the same) | 60.0 Hz |
+| 8.000 MHz | `dtparam=clock-frequency=8000000` | 60.1 Hz |
 
-Only the pixel clock changes: the MCU scales [CSYNC](../firmware/README.md#csync) to the line period it measures. To change your mind, run the script again. App updates keep your choice, but running `setup.sh` again writes 8.000 MHz back.
+Only the pixel clock changes: the MCU scales [CSYNC](../firmware/README.md#csync) to the line period it measures. To change your mind, run the script again. App updates keep your choice, but running `setup.sh` again writes 7.985 MHz back.
 
 `python3 scripts/display-timing.py check` prints the timing in use and the saved one, and changes nothing.
 
