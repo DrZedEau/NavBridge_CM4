@@ -40,7 +40,7 @@ The script only starts once it has been downloaded completely (`main` is called 
 - Loads the `i2c-dev` kernel module now and at every boot, so that the MFi coprocessor's bus shows up as `/dev/i2c-10`
 - Makes sure Bluetooth is not blocked by `rfkill`
 
-The script leaves `cmdline.txt` as it is. The boot splash screen comes with the NavBridge App (its `install_splash.sh`, see [Install the NavBridge App](../documentation/app.md)).
+The script leaves `cmdline.txt` as it is. The boot splash screen comes with the NavBridge App (see [Install the NavBridge App](../documentation/app.md)).
 
 The bootloader EEPROM setting a CM4 needs (`POWER_OFF_ON_HALT=1`, `WAKE_ON_GPIO=0`) is not set by the script: Compute Modules ship with `rpi-eeprom-update` disabled, so it is written over USB while flashing, see [Flash the Compute Module](../documentation/flash.md#3-cm4-only-set-the-bootloader-to-turn-the-33-v-rail-off-at-shutdown). The NavBridge App's default configuration already uses the MCU's I-Bus port (`/dev/serial/by-id/usb-NavBridge_NavBridge_CM4_MCU-if00`).
 
