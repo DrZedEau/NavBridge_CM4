@@ -2,11 +2,14 @@
  *
  * The GT (navigation computer) draws this radio index and handles the rotary knob.
  * Only its selection messages come back here. All Pi-owned values are session data.
+ * The car's own readings, under IBUS, come from the I-Bus: they need no Pi. Those under
+ * Request are only asked for when their row is pressed (lm.h).
  */
 #include "cdc_menu.h"
 #include "cdchanger.h"
 #include "ibus.h"
 #include "ibus_msg.h"
+#include "lm.h"
 #include "put.h"
 #include <stdlib.h>
 #include <string.h>
@@ -21,13 +24,20 @@
 #define INDEX_ROWS 8u
 #define REQUEST_MS 2000u
 #define EXPIRY_MS 6500u
+#define CAR_REFRESH_MS 1000u  /* the car's readings: the RPM changes with every frame */
 
-enum page { ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, NAVBRIDGE, PHONES, WIRELESS, PHONE, VOLUME };
+enum page {
+    ROOT, SETTINGS, AUDIO, VIDEO, GNSS, SYSTEM, IBUS, NAVBRIDGE, PHONES, WIRELESS, PHONE, VOLUME,
+    CAR, ENGINE, WARNINGS, REQUEST
+};
 /* Where Back goes: the root, unless listed. */
-static const enum page parent[] = { [PHONES] = NAVBRIDGE, [WIRELESS] = NAVBRIDGE, [PHONE] = PHONES, [VOLUME] = AUDIO };
+static const enum page parent[] = {
+    [PHONES] = NAVBRIDGE, [WIRELESS] = NAVBRIDGE, [PHONE] = PHONES, [VOLUME] = AUDIO,
+    [CAR] = IBUS, [ENGINE] = IBUS, [WARNINGS] = IBUS, [REQUEST] = IBUS
+};
 static const char menu_title[] = "NavBridge";
 /* The root's rows: NavBridge opens its own page, each other row the page of its number. */
-static const char *const titles[] = { menu_title, "Settings", "Audio", "Video", "GNSS", "System" };
+static const char *const titles[] = { menu_title, "Settings", "Audio", "Video", "GNSS", "System", "IBUS" };
 enum { ITEM_BACK = INDEX_ROWS, ITEM_EMPTY, ITEM_FEEDBACK, ITEM_LEVEL };
 #define LEVEL_SLOT 7u
 /* The radio's TMC index runs down the left column, then down the right. */
@@ -35,20 +45,29 @@ static const uint8_t submenu_items[INDEX_ROWS] = {
     0, 1, ITEM_EMPTY, ITEM_BACK,
     2, 3, ITEM_FEEDBACK, [LEVEL_SLOT] = ITEM_LEVEL
 };
+/* What to ask the Pi for; nothing (0) for the I-Bus pages. */
 static const char *const requests[] = {
     "", "EVT MENU_GET section=SETTINGS", "EVT MENU_GET section=AUDIO",
-    "EVT MENU_GET section=VIDEO", "EVT MENU_GET section=GNSS", "EVT MENU_GET section=SYSTEM",
+    "EVT MENU_GET section=VIDEO", "EVT MENU_GET section=GNSS", "EVT MENU_GET section=SYSTEM", 0,
     "EVT MENU_GET section=PHONES", "EVT MENU_GET section=PHONES", "EVT MENU_GET section=WIRELESS",
-    "EVT MENU_GET section=PHONES", [VOLUME] = "EVT MENU_GET section=AUDIO"
+    "EVT MENU_GET section=PHONES", [VOLUME] = "EVT MENU_GET section=AUDIO", [REQUEST] = 0
 };
 static const char *const format[] = { "16:9", "4:3", 0 };
 static const char *const toggle[] = { "Off", "On", 0 };
+static const char waiting[] = "...";
 
 /* What a press does. CYCLE: the next of a setting's choices; nothing for a reading. */
 enum action {
     CYCLE, PROJECT, PAIR, OPEN_PHONES, OPEN_PHONE, OPEN_WIRELESS, REVEAL,
     NEXT,           /* the app has the choices: it steps to the next one */ OPEN_PERCENT, OPEN_GAIN,
-    PHONE_COMMAND   /* MENU_SET of the open phone, its label as the value */
+    PHONE_COMMAND,  /* MENU_SET of the open phone, its label as the value */
+    OPEN_CAR, OPEN_ENGINE, OPEN_WARNINGS, OPEN_REQUEST,
+    ASK_BATTERY, ASK_OIL,  /* no value until a press asks the car for it */
+    /* The car's readings, from the I-Bus: a press does nothing. Keep them last, and the
+     * warnings last of them. */
+    READ_SPEED, READ_OUTSIDE, READ_HANDBRAKE, READ_LIGHTS,
+    READ_RPM, READ_COOLANT, READ_CONSUMPTION, READ_RANGE,
+    READ_OIL_PRESSURE, READ_OIL_LEVEL, READ_ENGINE, READ_GEARBOX
 };
 struct field {
     enum page page;
@@ -88,7 +107,25 @@ static const struct field fields[] = {
     { PHONES, "PHONE3", "", 0, OPEN_PHONE },
     { PHONES, "PHONE4", "", 0, OPEN_PHONE },
     { PHONE, 0, "Disconnect", 0, PHONE_COMMAND },
-    { PHONE, 0, "Forget", 0, PHONE_COMMAND }
+    { PHONE, 0, "Forget", 0, PHONE_COMMAND },
+    { IBUS, 0, "Car", 0, OPEN_CAR },  /* left column */
+    { IBUS, 0, "Engine", 0, OPEN_ENGINE },
+    { IBUS, 0, "Warnings", 0, OPEN_WARNINGS },  /* right column */
+    { IBUS, 0, "Request", 0, OPEN_REQUEST },
+    { CAR, 0, "Speed", 0, READ_SPEED },
+    { CAR, 0, "Outside", 0, READ_OUTSIDE },
+    { CAR, 0, "Handbrake", 0, READ_HANDBRAKE },
+    { CAR, 0, "Lights", 0, READ_LIGHTS },
+    { ENGINE, 0, "RPM", 0, READ_RPM },
+    { ENGINE, 0, "Coolant", 0, READ_COOLANT },
+    { ENGINE, 0, "Avg", 0, READ_CONSUMPTION },
+    { ENGINE, 0, "Range", 0, READ_RANGE },
+    { WARNINGS, 0, "Oil press", 0, READ_OIL_PRESSURE },
+    { WARNINGS, 0, "Oil level", 0, READ_OIL_LEVEL },
+    { WARNINGS, 0, "Engine", 0, READ_ENGINE },
+    { WARNINGS, 0, "Gearbox", 0, READ_GEARBOX },
+    { REQUEST, 0, "Battery", 0, ASK_BATTERY },
+    { REQUEST, 0, "Oil temp", 0, ASK_OIL }
 };
 #define FIELD_COUNT (sizeof fields / sizeof fields[0])
 
@@ -102,20 +139,21 @@ static struct field_value {
 static int (*send_display)(const uint8_t *, uint32_t);
 static int (*send_event)(const char *);
 static void (*switch_to_pi)(void);
+static const vehicle_t *car;  /* what the I-Bus said last */
 static enum page page;
 static const struct field *phone;  /* the PHONE page's, from the PHONES list */
 static const struct field *volume;  /* channel shown in the shared volume editor */
 static int requested_volume;        /* last successful adjustment, -1 if none */
 static int radio_screen, changing_source, visible, pi_picture, pi_power, host;
 static int legacy_index, usb_busy, open_requested, password_shown;
-static int ready, clear_index, request_due, flush_due;
+static int ready, clear_index, request_due, flush_due, car_due;
 enum {
     WRITE_TITLE = 1u, WRITE_STATUS = 2u, FLUSH_HEADER = 4u,
     CLEAR_INDEX_TITLE = 8u, CLEAR_LEGACY_TITLE = 16u
 };
 static unsigned header_pending;
 static uint8_t occupied, dirty;
-static uint32_t last_request, busy_since;
+static uint32_t last_request, busy_since, car_read;
 
 static unsigned content_count(void)
 {
@@ -158,7 +196,10 @@ static void open_page(enum page next)
     usb_busy = 0;
     requested_volume = -1;
     password_shown = 0;
-    request_due = 1;
+    request_due = car_due = 1;
+    for (unsigned i = 0; i < FIELD_COUNT; i++) {
+        if (!fields[i].key) values[i].text[0] = '\0';  /* the car's: read or asked for again */
+    }
     header_pending &= ~(CLEAR_INDEX_TITLE | CLEAR_LEGACY_TITLE);
     if (visible) header_pending |= WRITE_STATUS | submenu_title_clear();
     redraw();
@@ -202,13 +243,13 @@ static const struct field *field_at(unsigned row)
 
 static void field_text(const struct field *field, char *out)
 {
-    const char *value = field->key ? values[field - fields].text : "";
+    const char *value = values[field - fields].text;  /* stays empty for a row without one */
     const char *label = field->label;
     if (field->action == REVEAL && value[0]) {
         if (password_shown) label = "";  /* the whole row for it */
         else value = "****";
     }
-    if (!value[0] && field->key && field->action != PAIR) value = "--";
+    if (!value[0] && (field->key || field->action >= READ_SPEED) && field->action != PAIR) value = "--";
     unsigned n = 0;
     for (const char *p = label; *p && n < ROW_WIDTH - 1u; p++) out[n++] = *p;
     if (n && *value) out[n++] = ' ';
@@ -372,6 +413,24 @@ static void select_row(unsigned slot, uint32_t now)
     case OPEN_WIRELESS:
         open_page(WIRELESS);
         break;
+    case OPEN_CAR:
+        open_page(CAR);
+        break;
+    case OPEN_ENGINE:
+        open_page(ENGINE);
+        break;
+    case OPEN_WARNINGS:
+        open_page(WARNINGS);
+        break;
+    case OPEN_REQUEST:
+        open_page(REQUEST);
+        break;
+    case ASK_BATTERY:  /* one answer has both: a press on the other row joins the request */
+    case ASK_OIL:
+        strcpy(values[field - fields].text, waiting);
+        changed((unsigned)(field - fields));
+        lm_ask(now);
+        break;
     case REVEAL:  /* show or hide; hidden again on the next page */
         if (value[0]) {
             password_shown = !password_shown;
@@ -481,7 +540,9 @@ void cdc_menu_host(int enabled)
     requested_volume = -1;
     usb_busy = 0;
     open_requested = 0;
-    memset(values, 0, sizeof values);
+    for (unsigned i = 0; i < FIELD_COUNT; i++) {
+        if (fields[i].key) memset(&values[i], 0, sizeof values[i]);  /* not the car's */
+    }
     request_due = 1;
     if (visible && page != ROOT) redraw();
 }
@@ -503,6 +564,86 @@ static void changed(unsigned i)
             flush_due = 1;
             break;
         }
+    }
+}
+
+/* A value with one decimal, kept in tenths. */
+static void put_tenths(char *out, int16_t value, const char *unit)
+{
+    if (value == VEHICLE_UNKNOWN) return;
+    out = put_u32(out, (uint32_t)value / 10u);
+    *out++ = '.';
+    strcpy(put_u32(out, (uint32_t)value % 10u), unit);
+}
+
+static void put_flag(char *out, int16_t value, const char *no, const char *yes)
+{
+    if (value != VEHICLE_UNKNOWN) strcpy(out, value ? yes : no);
+}
+
+/* One of the car's readings as its row shows it; empty when the car has not said it. */
+static void car_text(enum action reading, char *out)
+{
+    /* With the ignition off, the last speed, RPM and warnings heard are no longer true. */
+    const int key_off = car->ign == VEHICLE_IGN_OFF || car->ign == VEHICLE_IGN_ACC;
+    int32_t value = VEHICLE_UNKNOWN;
+    const char *unit = "";
+    *out = '\0';
+    if (key_off && (reading == READ_SPEED || reading == READ_RPM || reading >= READ_OIL_PRESSURE)) return;
+    switch (reading) {
+    case READ_RPM:     value = car->rpm; break;
+    case READ_COOLANT: value = car->coolant; unit = " C"; break;
+    case READ_RANGE:   value = car->range; unit = " km"; break;
+    case READ_OUTSIDE: value = car->outside; unit = " C"; break;
+    case READ_SPEED:
+        value = car->kmh == 0xFF * 2 ? VEHICLE_UNKNOWN : car->kmh;  /* FF: not valid */
+        unit = " km/h";
+        break;
+    case READ_CONSUMPTION:  put_tenths(out, car->consumption, " L/100"); return;
+    case READ_HANDBRAKE:    put_flag(out, car->handbrake, "Off", "On"); return;
+    case READ_OIL_PRESSURE: put_flag(out, car->oil_pressure, "OK", "Low"); return;
+    case READ_OIL_LEVEL:    put_flag(out, car->oil_level, "OK", "Low"); return;
+    case READ_ENGINE:       put_flag(out, car->engine, "OK", "Fault"); return;
+    case READ_GEARBOX:      put_flag(out, car->gearbox, "OK", "Fault"); return;
+    case READ_LIGHTS:
+        if (car->parking != VEHICLE_UNKNOWN)
+            strcpy(out, car->high ? "High" : car->low ? "Low" : car->parking ? "Parking" : "Off");
+        return;
+    default:
+        return;
+    }
+    if (value != VEHICLE_UNKNOWN) strcpy(put_i32(out, value), unit);
+}
+
+/* The open page's readings, if it has any of the car's. */
+static void read_car(uint32_t now)
+{
+    if (!car_due && now - car_read < CAR_REFRESH_MS) return;
+    car_due = 0;
+    car_read = now;
+    for (unsigned i = 0; i < FIELD_COUNT; i++) {
+        if (fields[i].page != page || fields[i].action < READ_SPEED) continue;
+        char text[20];  /* the longest: -32767 km/h */
+        car_text(fields[i].action, text);
+        text[ROW_WIDTH] = '\0';
+        if (strcmp(values[i].text, text)) {
+            strcpy(values[i].text, text);
+            changed(i);
+        }
+    }
+}
+
+/* The answer to a press under Request, or "--" when none came. */
+static void read_answer(void)
+{
+    if (page != REQUEST || lm_busy()) return;
+    for (unsigned i = 0; i < FIELD_COUNT; i++) {
+        char *const text = values[i].text;
+        if (fields[i].page != page || strcmp(text, waiting)) continue;
+        strcpy(text, "--");
+        if (fields[i].action == ASK_BATTERY) put_tenths(text, lm_battery(), " V");
+        else if (lm_oil() != VEHICLE_UNKNOWN) strcpy(put_i32(text, lm_oil()), " C");
+        changed(i);
     }
 }
 
@@ -631,8 +772,10 @@ void cdc_menu_poll(uint32_t now)
         return;
     }
     if (!visible) return;
+    read_car(now);
+    read_answer();
     if (host && page != ROOT) {
-        if ((request_due || now - last_request >= REQUEST_MS) && send_event(requests[page])) {
+        if (requests[page] && (request_due || now - last_request >= REQUEST_MS) && send_event(requests[page])) {
             last_request = now;
             request_due = 0;
             /* The Pi is reachable again. Keep a refused press visible for a while. */
@@ -642,7 +785,7 @@ void cdc_menu_poll(uint32_t now)
             }
         }
         for (unsigned i = 0; i < FIELD_COUNT; i++) {
-            if (values[i].text[0] && now - values[i].received >= EXPIRY_MS) {
+            if (fields[i].key && values[i].text[0] && now - values[i].received >= EXPIRY_MS) {
                 if (page == VOLUME && &fields[i] == volume) requested_volume = -1;
                 values[i].text[0] = '\0';
                 values[i].next_from_readback = 0;
@@ -655,8 +798,9 @@ void cdc_menu_poll(uint32_t now)
 }
 
 void cdc_menu_init(int (*display)(const uint8_t *, uint32_t), int (*event)(const char *),
-                   void (*show_pi)(void))
+                   void (*show_pi)(void), const vehicle_t *readings)
 {
+    car = readings;
     send_display = display;
     send_event = event;
     switch_to_pi = show_pi;

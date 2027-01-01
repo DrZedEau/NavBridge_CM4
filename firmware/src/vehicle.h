@@ -29,6 +29,9 @@ typedef struct {
     int16_t range, consumption;  /* km, 0.1 L/100 km */
     int16_t handbrake, reverse;  /* 0 or 1 */
     int16_t parking, low, high;  /* 0 or 1 */
+    /* The cluster's warnings, 0 or 1, for the CD changer menu: they make no event. */
+    int16_t oil_pressure, gearbox;
+    int16_t oil_level, engine;   /* only the newer clusters, with the long frame */
     int16_t pdc[8];              /* cm, front then rear: left, centre left, centre right, right */
 } vehicle_t;
 

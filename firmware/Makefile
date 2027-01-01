@@ -30,6 +30,7 @@ APP_SRCS := $(COMMON_SRCS) \
 	src/cdchanger.c \
 	src/cdc_menu.c \
 	src/pdc.c \
+	src/lm.c \
 	src/carclock.c \
 	src/vehicle.c \
 	src/events.c \
@@ -143,7 +144,7 @@ test-changer:
 	$(BUILD)/test-changer
 
 test-menu:
-	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/cdc_menu.c src/cdc_menu.c src/cdchanger.c -o $(BUILD)/test-menu
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Isrc tests/cdc_menu.c src/cdc_menu.c src/cdchanger.c src/lm.c src/vehicle.c -o $(BUILD)/test-menu
 	$(BUILD)/test-menu
 
 test-events:

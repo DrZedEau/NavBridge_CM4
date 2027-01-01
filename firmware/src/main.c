@@ -28,6 +28,7 @@
 #include "host.h"
 #include "ibus.h"
 #include "ibus_msg.h"
+#include "lm.h"
 #include "pdc.h"
 #include "power.h"
 #include "usb_cdc.h"
@@ -67,6 +68,7 @@ static void on_ibus_frame(uint32_t bus, const uint8_t *frame, uint32_t len)
     }
     cdchanger_frame(frame, len, now);
     pdc_frame(frame, len);
+    lm_frame(frame, len, now);
 
     /* For the Pi: what the frame says (events.h), and the frame after IBUS MONITOR ON. */
     events_frame(frame, len, app_button, cdchanger_state() == CDCHANGER_ACTIVE);
@@ -84,7 +86,7 @@ static int cdchanger_send(const uint8_t *frame, uint32_t len)
     return queued;
 }
 
-/* The clock's and the PDC's frames: for the IKE and the PDC, on the car side only. */
+/* The clock's, the PDC's and the light module's frames, on the car side only. */
 static int car_send(const uint8_t *frame, uint32_t len)
 {
     return ibus_send(IBUS_CAR, frame, len);
@@ -115,8 +117,9 @@ int main(void)
     events_init();
     ibus_init(on_ibus_frame);
     cdchanger_init(cdchanger_send);
-    cdc_menu_init(menu_display, host_menu_event, menu_show_pi);
+    cdc_menu_init(menu_display, host_menu_event, menu_show_pi, events_car());
     pdc_init(car_send);
+    lm_init(car_send);
     carclock_init(car_send);
     power_init(board_millis());
 
@@ -128,6 +131,7 @@ int main(void)
         cdc_menu_source(hw_rgb() == RGB_RPI, power_cm_on());
         cdc_menu_poll(board_millis());
         pdc_poll(board_millis());
+        lm_poll(board_millis());
         host_poll();    /* commands from the Pi, and the car's clock when its minute comes */
         usb_cdc_poll();
         __WFI();        /* any interrupt, at least the 1 kHz tick, runs the loop again */

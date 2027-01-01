@@ -10,7 +10,7 @@ Firmware for the **STM32C071KBT6** (U9) on the NavBridge CM4 board. Bare-metal C
 - **Video source.** The RGB switch starts on the factory navigation picture. The telephone button toggles between the navigation module and the Pi; AM, FM, MODE, radio BM, INFO, TONE and SELECT bring the navigation picture back. MENU is left to the app. The app can also switch it over USB (`RGB RPI`, `RGB NAV`).
 - **CSYNC.** Composite sync for the ADV7125, generated from the DPI `HSYNC` and `VSYNC` by TIM1 (progressive scan).
 - **USB update.** A small bootloader of its own lets the Pi update the firmware over USB, see [Bootloader and updates](#bootloader-and-updates).
-- **CD changer emulator.** The radio's CD mode plays the Pi's audio and opens a six-entry menu on the factory navigation screen. Select NavBridge, then AA - CarPlay, with the knob to switch the analog video input to the Pi. See [CD changer menu](#cd-changer-menu).
+- **CD changer emulator.** The radio's CD mode plays the Pi's audio and opens a seven-entry menu on the factory navigation screen. Select NavBridge, then AA - CarPlay, with the knob to switch the analog video input to the Pi. See [CD changer menu](#cd-changer-menu).
 - **Car clock and PDC, for the app.** `TIME ...` sets the car's clock to the Pi's time at the next minute, and after `PDC ON` the MCU asks the park distance control for its distances while the car is in reverse, see [Car clock and PDC](#car-clock-and-pdc).
 - **STAT LED** (D6) on whenever the MCU is powered.
 
@@ -106,10 +106,32 @@ Select CD changer with **MODE**. The STM32 shows **NavBridge** in the factory sc
 | Video | Press UI size, Codec or Theme to step to the app's next choice. Display, at the top right, cycles between 16:9 and 4:3. Theme, below it, is the colour theme of the app's own screens. |
 | GNSS | Fix, satellites, latitude and longitude |
 | System | Pi model, CPU usage, temperature and memory |
+| IBUS | The car's own readings, which the MCU takes from the I-Bus: they need neither the Pi nor the app. **Car**: speed, outside temperature, handbrake and lights (`Off`, `Parking`, `Low` or `High`). **Engine**: RPM, coolant temperature, average consumption (`Avg`) and range. **Warnings**: oil pressure, oil level, engine and gearbox. **Request**: battery voltage and oil temperature, without a value until you press the row. See [The car's readings](#the-cars-readings). |
 
 AA - CarPlay selects the Pi's current video output directly. The top-right CD1 field shows the app status on every CDC menu page. **Ready** means the app connected with `MENU ON`, **Wait** means the Pi is powered and waiting for the app to connect, and **Off** means the Pi is powered off. Opening a particular projection screen, applying settings and supplying live readings require support in NavBridge_App. Missing values appear as `--`.
 
 The menu is active during emulated changer playback on the factory radio screen. The MCU writes radio index rows to the graphics terminal (GT) on the navigation bus. The knob reaches the GT normally. Its index selection comes back on that bus and the MCU handles the release. While the menu owns the index, the radio's disc-list writes and those selections stay on their respective sides of the bridge. With `IBUS MONITOR ON`, the Pi still sees the original frames. The menu yields to factory screens, paused or stopped playback, and real-changer detection. The radio index and selection formats follow the [BlueBus board monitor implementation](https://github.com/tedsalmon/BlueBus/blob/master/firmware/application/ui/bmbt.c) and the [radio menu text captures](https://github.com/piersholt/wilhelm-docs/blob/master/rad/21.md).
+
+#### The car's readings
+
+**Car**, **Engine** and **Warnings** show the last reading the car sent, updated at most once a second. `--` means the car has not sent that one.
+
+- Speed, RPM and the warnings appear as `--` while the ignition is off.
+- Consumption and range are the on-board computer's: they also appear as `--` when it shows miles or mpg.
+- The warnings come from the cluster's sensor status, `80 .. 13`, as [wilhelm-docs](https://github.com/piersholt/wilhelm-docs/blob/master/ike/13.md) describes it. Each shows `OK`, or `Low` (oil pressure and level) or `Fault` (engine, gearbox). Oil level and engine are only in the longer message of the newer clusters.
+- `Oil press Low` is normal with the ignition on and the engine stopped, like the cluster's own lamp.
+- The warnings have not been checked on every model. The instrument cluster's lamps and messages remain the reference.
+
+**Request** asks the light module (`D0`), which does not send these two by itself. A press sends the request and the row shows `...` until the answer comes. Another press asks again, and leaving the page clears the values. `--` means that no answer came within a second, or that the car's light module does not have that reading.
+
+| Frame | What it asks |
+|---|---|
+| `3F 03 D0 00 EC` | The module's identity, before the first request only: it tells which cars have the oil temperature |
+| `3F 03 D0 0B E7` | The state of its inputs. It only reads: nothing is switched. One answer has both values. |
+
+- Battery: one byte, 13.6 per volt, so in steps of about 0.1 V.
+- Oil temp: only the light modules of the E38, E39, E52 and E53 (LCM) have it, with an oil sensor fitted. The E46 and Z4 do not.
+- The request, the answers' layout and both conversions are those of [BlueBus](https://github.com/tedsalmon/BlueBus/blob/master/firmware/application/lib/ibus.c). The MCU asks nothing until a row is pressed ([src/lm.c](src/lm.c)).
 
 #### Pi integration over the existing USB port
 
@@ -401,6 +423,7 @@ The bootloader then waits in update mode, and `mcu-flash.sh` on the Pi writes th
 | [src/cdc_menu.c](src/cdc_menu.c) | Factory CD changer menu, GT index frames and Pi menu events |
 | [src/carclock.c](src/carclock.c) | Firmware: the car's clock from `TIME` (no hardware access, testable on a PC) |
 | [src/pdc.c](src/pdc.c) | Firmware: asks the PDC for its distances in reverse after `PDC ON` (no hardware access, testable on a PC) |
+| [src/lm.c](src/lm.c) | Firmware: asks the light module for the battery voltage and oil temperature, on a press in the menu (no hardware access, testable on a PC) |
 | [src/usb_cdc.c](src/usb_cdc.c) | Firmware: USB CDC ACM device |
 | [protocol.md](protocol.md) | The USB protocol between the MCU and the app |
 | [src/host.c](src/host.c) | Firmware: the Pi's commands and their replies, `HELLO` and the session |

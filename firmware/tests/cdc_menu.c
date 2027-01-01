@@ -3,6 +3,7 @@
 #include "cdchanger.h"
 #include "config.h"
 #include "ibus.h"
+#include "lm.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,6 +14,7 @@ static int area_titles, indexed_titles, title_flushes;
 static int strip_clears, legacy_strip_clears;
 static char status[6], buffered_status[6];
 static uint32_t now;
+static vehicle_t car;
 
 static int display(const uint8_t *f, uint32_t len)
 {
@@ -134,9 +136,9 @@ static void click(unsigned row)
 
 static void root(void)
 {
-    static const char *names[] = { "NavBridge", "Settings", "Audio", "Video", "GNSS", "System" };
-    for (unsigned i = 0; i < 6; i++) assert(!strcmp(screen[i], names[i]));
-    assert(!screen[6][0] && !screen[7][0]);
+    static const char *names[] = { "NavBridge", "Settings", "Audio", "Video", "GNSS", "System", "IBUS" };
+    for (unsigned i = 0; i < 7; i++) assert(!strcmp(screen[i], names[i]));
+    assert(!screen[7][0]);
 }
 
 static void enter(unsigned slot)
@@ -162,6 +164,260 @@ static void back(void)
     click(3);
 }
 
+static void rows(const char *left, const char *left2, const char *right, const char *right2)
+{
+    assert(!strcmp(screen[0], left) && !strcmp(screen[1], left2));
+    assert(!strcmp(screen[4], right) && !strcmp(screen[5], right2));
+}
+
+/* A frame from the car, as main.c hands it to the readings and to the light module's. */
+static void heard(uint8_t src, uint8_t dst, const uint8_t *data, unsigned n)
+{
+    uint8_t f[IBUS_MAX_FRAME] = { src, (uint8_t)(n + 2u), dst };
+    memcpy(f + 3, data, n);
+    for (unsigned i = 0; i < n + 3u; i++) f[n + 3u] ^= f[i];
+    vehicle_frame(&car, f, n + 4u);
+    lm_frame(f, n + 4u, now);
+}
+#define HEARD(src, dst, ...) \
+    heard(src, dst, (const uint8_t[]){ __VA_ARGS__ }, sizeof((const uint8_t[]){ __VA_ARGS__ }))
+
+static char asked[8];  /* what was asked of the light module, in order: I, its identity; S */
+static int lm_refused;
+static int lm_send(const uint8_t *f, uint32_t len)
+{
+    static const uint8_t identity[] = { 0x3F, 3, 0xD0, 0x00, 0xEC }, state[] = { 0x3F, 3, 0xD0, 0x0B, 0xE7 };
+    assert(len == 5 && strlen(asked) < sizeof asked - 1u);
+    if (lm_refused) return 0;
+    if (!memcmp(f, identity, 5)) strcat(asked, "I");
+    else assert(!memcmp(f, state, 5)), strcat(asked, "S");
+    return 1;
+}
+
+static void lm_identity(uint8_t index)
+{
+    uint8_t d[13] = { 0xA0 };  /* D0 0F 3F A0 ... */
+    d[7] = index;
+    heard(0xD0, 0x3F, d, sizeof d);
+}
+
+static void lm_status(uint8_t battery, unsigned oil)
+{
+    uint8_t d[33] = { 0xA0 };  /* D0 23 3F A0 ... */
+    d[10] = battery;
+    d[20] = (uint8_t)(oil % 255u);
+    d[21] = (uint8_t)(oil / 255u);
+    heard(0xD0, 0x3F, d, sizeof d);
+}
+
+static void wait_ms(unsigned ms)
+{
+    now += ms;
+    lm_poll(now);
+    poll_menu();
+}
+
+static void answers(const char *battery, const char *oil)
+{
+    poll_menu();
+    rows(battery, oil, "", "");
+}
+
+/* Battery and oil temperature: asked for by a press, never before. */
+static void request_page(int pi)
+{
+    lm_init(lm_send);
+    asked[0] = 0;
+    enter(5);
+    wait_ms(10000);
+    answers("Battery", "Oil temp");
+    lm_status(170, 1000);  /* somebody else's answer */
+    answers("Battery", "Oil temp");
+    assert(!asked[0]);
+
+    click(0);
+    answers("Battery ...", "Oil temp");
+    assert(!strcmp(asked, "I"));
+    lm_status(170, 1000);  /* not the answer to the identity */
+    answers("Battery ...", "Oil temp");
+    lm_identity(0x12);
+    assert(!strcmp(asked, "IS"));
+    lm_identity(0x12);
+    lm_status(170, 1000);
+    answers("Battery 12.5 V", "Oil temp");
+    wait_ms(10000);
+    answers("Battery 12.5 V", "Oil temp");
+    assert(!strcmp(asked, "IS"));  /* once a press */
+
+    click(1);  /* the identity is known */
+    answers("Battery 12.5 V", "Oil temp ...");
+    click(0);  /* joins the same request */
+    answers("Battery ...", "Oil temp ...");
+    assert(!strcmp(asked, "ISS"));
+    lm_status(190, 1000);
+    answers("Battery 13.9 V", "Oil temp 109 C");
+    asked[0] = 0;
+    click(1);
+    lm_status(190, 1200);
+    answers("Battery 13.9 V", "Oil temp 121 C");
+    click(1);
+    lm_status(190, 0);  /* no sensor */
+    answers("Battery 13.9 V", "Oil temp --");
+
+    click(0);  /* no answer */
+    wait_ms(LM_TIMEOUT_MS / 2);
+    answers("Battery ...", "Oil temp --");
+    wait_ms(LM_TIMEOUT_MS);
+    answers("Battery --", "Oil temp --");
+    lm_status(170, 1000);  /* too late */
+    answers("Battery --", "Oil temp --");
+
+    click(0);
+    lm_status(170, 1000);
+    answers("Battery 12.5 V", "Oil temp --");
+    cdc_menu_host(!pi);  /* the Pi going away or coming back changes nothing here */
+    answers("Battery 12.5 V", "Oil temp --");
+    cdc_menu_host(pi);
+    answers("Battery 12.5 V", "Oil temp --");
+    back();
+    enter(5);
+    answers("Battery", "Oil temp");  /* a new visit, a new press */
+    click(0);
+    back();  /* left before the answer */
+    lm_status(170, 1000);
+    enter(5);
+    answers("Battery", "Oil temp");
+
+    static const struct { uint8_t index; unsigned oil; const char *text; } modules[] = {
+        { 0x14, 46, "Oil temp 101 C" },  /* the last LCM */
+        { 0x13, 250, "Oil temp 15 C" },
+        { 0x13, 190, "Oil temp -3 C" },
+        { 0x13, 20, "Oil temp --" },     /* out of range */
+        { 0x30, 1000, "Oil temp --" },   /* E46 or Z4 */
+        { 0x05, 1000, "Oil temp --" },
+    };
+    for (unsigned i = 0; i < sizeof modules / sizeof modules[0]; i++) {
+        lm_init(lm_send);
+        asked[0] = 0;
+        click(1);
+        lm_identity(modules[i].index);
+        lm_status(170, modules[i].oil);
+        poll_menu();
+        assert(!strcmp(screen[1], modules[i].text));
+    }
+
+    lm_init(lm_send);  /* a module that gives no identity still gives the battery */
+    asked[0] = 0;
+    click(0);
+    click(1);
+    wait_ms(LM_TIMEOUT_MS);
+    assert(!strcmp(asked, "IS"));
+    lm_status(255, 1000);
+    answers("Battery 18.7 V", "Oil temp --");
+
+    lm_init(lm_send);  /* the E38's first module */
+    asked[0] = 0;
+    click(0);
+    lm_identity(0x05);
+    HEARD(0xD0, 0x3F, 0xA0);  /* only an acknowledgement */
+    answers("Battery ...", "Oil temp --");
+    uint8_t e38[23] = { 0xA0 };  /* D0 19 3F A0 ... */
+    e38[7] = 163;
+    heard(0xD0, 0x3F, e38, sizeof e38);
+    answers("Battery 11.9 V", "Oil temp --");
+
+    lm_refused = 1;  /* the bus's queue is full: as if nothing answered */
+    click(0);
+    answers("Battery ...", "Oil temp --");
+    wait_ms(LM_TIMEOUT_MS);
+    answers("Battery --", "Oil temp --");
+    lm_refused = 0;
+    back();
+}
+
+/* The car's pages, from the main menu. The same with and without the Pi. */
+static void ibus_pages(int pi)
+{
+    root();
+    last_request[0] = 0;
+    enter(6);
+    rows("Car", "Engine", "Warnings", "Request");
+    assert(!screen[6][0]);
+
+    enter(0);
+    rows("Speed --", "Outside --", "Handbrake --", "Lights --");
+    HEARD(0x80, 0xBF, 0x11, 0x03);
+    HEARD(0x80, 0xBF, 0x18, 125, 8);
+    HEARD(0x80, 0xBF, 0x19, 0xF4, 0xE2, 0);
+    HEARD(0x80, 0xBF, 0x13, 0x00, 0x00, 0x00);
+    HEARD(0xD0, 0xBF, 0x5B, 0x01, 0, 0, 0);
+    wait_ms(1000);
+    rows("Speed 250 km/h", "Outside -12 C", "Handbrake Off", "Lights Parking");
+    int before = displays;
+    HEARD(0x80, 0xBF, 0x18, 1, 65);
+    poll_menu();
+    assert(displays == before);  /* at most once a second */
+    wait_ms(1000);
+    assert(!strcmp(screen[0], "Speed 2 km/h") && displays == before + 2);  /* its row, and the flush */
+    before = displays;
+    wait_ms(7000);  /* no expiry: they are the last the car said */
+    assert(displays == before && !strcmp(screen[1], "Outside -12 C"));
+    HEARD(0x80, 0xBF, 0x18, 0xFF, 65);  /* no valid speed */
+    HEARD(0x80, 0xBF, 0x13, 0x01, 0x00, 0x00);
+    HEARD(0xD0, 0xBF, 0x5B, 0x03, 0, 0, 0);
+    wait_ms(1000);
+    rows("Speed --", "Outside -12 C", "Handbrake On", "Lights Low");
+    HEARD(0xD0, 0xBF, 0x5B, 0x07, 0, 0, 0);
+    wait_ms(1000);
+    assert(!strcmp(screen[5], "Lights High"));
+    HEARD(0xD0, 0xBF, 0x5B, 0x00, 0, 0, 0);
+    wait_ms(1000);
+    assert(!strcmp(screen[5], "Lights Off"));
+    back();
+
+    enter(1);
+    rows("RPM 6500", "Coolant -30 C", "Avg --", "Range --");
+    HEARD(0x80, 0xE7, 0x24, 0x04, 0, '1', '2', '.', '3', ' ', 'L', '/', '1', '0', '0');
+    HEARD(0x80, 0xE7, 0x24, 0x06, 0, '1', '2', '3', '4', ' ', 'K', 'M');
+    wait_ms(1000);
+    rows("RPM 6500", "Coolant -30 C", "Avg 12.3 L/100", "Range 1234 km");
+    before = edits;
+    for (unsigned slot = 0; slot < 6; slot += slot == 1 ? 3 : 1) click(slot);
+    assert(edits == before && !strcmp(screen[0], "RPM 6500"));
+    back();
+
+    enter(4);
+    rows("Oil press OK", "Oil level --", "Engine --", "Gearbox OK");  /* the short frame */
+    HEARD(0x80, 0xBF, 0x13, 0x12, 0x00, 0x00, 0x02, 0x00, 0x01, 0x40);
+    wait_ms(1000);
+    rows("Oil press Low", "Oil level Low", "Engine Fault", "Gearbox Fault");
+    /* Brake pads, hot coolant and DSC off are not shown; 0x04 is the diesel's injection. */
+    HEARD(0x80, 0xBF, 0x13, 0x04, 0x00, 0x00, 0x20, 0x00, 0x08, 0x40);
+    wait_ms(1000);
+    rows("Oil press OK", "Oil level OK", "Engine OK", "Gearbox OK");
+    HEARD(0x80, 0xBF, 0x13, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x40);
+    wait_ms(1000);
+    rows("Oil press OK", "Oil level OK", "Engine Fault", "Gearbox OK");
+    HEARD(0x80, 0xBF, 0x13, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x40);  /* no valid data */
+    wait_ms(1000);
+    rows("Oil press OK", "Oil level --", "Engine --", "Gearbox OK");
+    HEARD(0x80, 0xBF, 0x11, 0x01);  /* ignition off: nothing to tell any more */
+    wait_ms(1000);
+    rows("Oil press --", "Oil level --", "Engine --", "Gearbox --");
+    back();
+    enter(1);
+    rows("RPM --", "Coolant -30 C", "Avg 12.3 L/100", "Range 1234 km");
+    back();
+    enter(0);
+    rows("Speed --", "Outside -12 C", "Handbrake Off", "Lights Off");
+    back();
+    request_page(pi);
+    back();
+    assert(!last_request[0]);  /* nothing asked of the Pi */
+    root();
+    vehicle_init(&car);
+}
+
 static void volume_menu(unsigned slot, const char *up, const char *down, const char *level)
 {
     int before = edits;
@@ -178,7 +434,8 @@ int main(void)
 {
     cm_on = 1;
     cdchanger_init(changer_send);
-    cdc_menu_init(display, event, show_pi);
+    vehicle_init(&car);
+    cdc_menu_init(display, event, show_pi, &car);
     const uint8_t poll[] = { 0x01 };
     assert(!frame(IBUS_CAR, 0x68, 0x18, poll, sizeof poll));
     cdchanger_poll(now += CDCHANGER_ANSWER_MS);
@@ -401,11 +658,15 @@ int main(void)
     assert(cdc_menu_value("MODEL CM4", now));
     poll_menu();
     assert(!strcmp(screen[0], "Pi CM4"));
+    assert(!screen[6][0]);
     cdc_menu_host(0);
     poll_menu();
     assert(!strcmp(screen[0], "Pi --") && !screen[7][0] && !strcmp(status, "Wait "));
     back();
+    ibus_pages(0);
     cdc_menu_host(1);
+    poll_menu();
+    ibus_pages(1);
     enter(0);
     assert(!strcmp(last_request, "EVT MENU_GET section=PHONES"));
     cycle(4, "EVT MENU_SET key=PAIRING value=On");

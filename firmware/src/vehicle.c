@@ -16,6 +16,7 @@ void vehicle_init(vehicle_t *v)
 {
 #define U VEHICLE_UNKNOWN
     static const vehicle_t unknown = { U, U, U, U, U, U, U, U, U, U, U, U,
+                                       U, U, U, U,
                                        { U, U, U, U, U, U, U, U } };
 #undef U
     *v = unknown;
@@ -124,6 +125,15 @@ uint32_t vehicle_frame(vehicle_t *v, const uint8_t *frame, uint32_t len)
          * gearbox's position, 1 in reverse with a manual one too. */
         changed |= set(&v->handbrake, m[1] & 0x01u, VEHICLE_SENSORS);
         changed |= set(&v->reverse, n >= 3u && (m[2] >> 4) == 1u, VEHICLE_SENSORS);
+        set(&v->oil_pressure, (m[1] & 0x02u) != 0u, 0);
+        set(&v->gearbox, (m[1] & 0x10u) != 0u, 0);
+        if (n >= 8u) {
+            /* Seven data bytes instead of three. The sixth's top bit: the cluster has no
+             * valid data for these. 0x04 is the diesel's injection, 0x02 the petrol engine. */
+            const int valid = (m[6] & 0x80u) == 0u;
+            set(&v->engine, valid ? (m[4] & 0x06u) != 0u : VEHICLE_UNKNOWN, 0);
+            set(&v->oil_level, valid ? (m[6] & 0x01u) != 0u : VEHICLE_UNKNOWN, 0);
+        }
     } else if (frame[0] == LIGHTS && m[0] == 0x5Bu && n >= 2u) {
         changed |= set(&v->parking, (m[1] & 0x01u) != 0u, VEHICLE_LIGHTS);
         changed |= set(&v->low, (m[1] & 0x02u) != 0u, VEHICLE_LIGHTS);

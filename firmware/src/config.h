@@ -81,6 +81,11 @@
 #define PDC_INTERVAL_MS       250u     /* four times a second, as BlueBus asks it */
 
 /* ---------------------------------------------------------------------------------------
+ * Light module (src/lm.h): how long to wait for each answer, usually well under 0.2 s.
+ */
+#define LM_TIMEOUT_MS        1000u
+
+/* ---------------------------------------------------------------------------------------
  * USB (CDC ACM, to the Raspberry Pi through the USB2514B hub)
  *
  * On the Pi: /dev/serial/by-id/usb-NavBridge_NavBridge_CM4_MCU-if00

@@ -11,6 +11,7 @@
 #ifndef EVENTS_H
 #define EVENTS_H
 
+#include "vehicle.h"
 #include <stdint.h>
 
 void events_init(void);
@@ -18,6 +19,7 @@ void events_start(void);   /* HELLO: events on, and every state topic to send */
 void events_stop(void);    /* the session is over: no events, the queue emptied */
 void events_resend(void);  /* STATE: every state topic to send again */
 int events_on(void);
+const vehicle_t *events_car(void);  /* the car's readings, kept with or without a session */
 
 /* Every I-Bus frame. app_button: the frame is the app's, as the Pi's picture is shown
  * (buttons.h); changer: the CD changer emulator is answering the radio. */

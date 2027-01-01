@@ -59,6 +59,11 @@ int events_on(void)
     return on;
 }
 
+const vehicle_t *events_car(void)
+{
+    return &car;
+}
+
 uint32_t events_dropped(void)
 {
     return dropped;
